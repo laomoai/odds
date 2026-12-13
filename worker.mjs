@@ -86,10 +86,11 @@ function readSide(books,m,side,now){
   if(!Number.isFinite(bookAt)||bookAt<=0||bookAt-checkedAt>3000||
      now-checkedAt>=12000||checkedAt-now>3000)return {value:null,status:'暂无新报价'};
   const depth=depthWithinCent(b,checkedAt);
-  if(m.fee===null)return {value:null,status:'等待费率',depth,checkedAt,bookAt};
+  const bestBid=b.bids.reduce((best,o)=>{const p=Number(o?.price),s=Number(o?.size);return p>0&&p<1&&Number.isFinite(s)&&s>0?Math.max(best,p):best;},0)||null;
+  if(m.fee===null)return {value:null,status:'等待费率',depth,bestBid,checkedAt,bookAt};
   const value=payout(b,m.fee);
   return {value,status:value===null?(b.asks.length?'卖盘深度不足':'暂无卖单'):'更新中',
-    at:value===null?null:checkedAt,depth,checkedAt,bookAt};
+    at:value===null?null:checkedAt,depth,bestBid,checkedAt,bookAt};
 }
 const recent=new Map();
 async function fetchBooks(ids,timeout=2400){
@@ -149,7 +150,7 @@ async function load(key,start,referenceService){
     const state=markets[i], m=state.market;
     if(now>=end*1000)return {symbol,status:'正在换轮',up:null,down:null};
     if(!m)return {symbol,eventSlug:state.eventSlug,status:state.status,up:null,down:null};
-    return {symbol,eventSlug:m.slug,lead:currentLead(m.reference,ticks?.[m.reference?.source],start,end,now),up:readSide(books,m,'up',now),down:readSide(books,m,'down',now)};
+    return {symbol,eventSlug:m.slug,condition:m.id,lead:currentLead(m.reference,ticks?.[m.reference?.source],start,end,now),up:readSide(books,m,'up',now),down:readSide(books,m,'down',now)};
   })};
 }
 function json(o,status=200){return Response.json(o,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}

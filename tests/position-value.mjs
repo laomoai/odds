@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {valueAtBid} from '../public/workspace-math.v2.mjs';
+const q={condition:'market-a',up:{price:.55,at:1000},down:{price:.27,at:2000}};
+const v={size:200,side:'up',condition:'market-a',quote:q,now:3000};
+assert.ok(Math.abs(valueAtBid(v)-110)<1e-9);
+assert.equal(valueAtBid({...v,side:'down'}),54);
+assert.equal(valueAtBid({...v,condition:'market-b'}),null);
+assert.equal(valueAtBid({...v,now:13500}),null);
+assert.equal(valueAtBid({...v,quote:null}),null);
+assert.equal(valueAtBid({...v,quote:{...q,up:{price:null,at:1000}}}),null);
