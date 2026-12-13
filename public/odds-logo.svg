@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Odds</title>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#19191d" stroke="#3b352a" stroke-width="2"/>
+  <path d="M13 42a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V29a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3z" fill="#fada8f"/>
+  <path d="M39 42a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V19a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3z" fill="#fada8f"/>
+  <circle cx="32" cy="29" r="2.5" fill="#fada8f"/>
+  <circle cx="32" cy="37" r="2.5" fill="#fada8f"/>
+</svg>

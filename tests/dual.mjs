@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import worker from '../worker.mjs';
+import {chartIntervals} from '../gate.mjs';
+const root='https://odds.laomo.app/api/chart';
+const fetchRoute=(q,method='GET')=>worker.fetch(new Request(root+'?'+q,{method}),{});
+let count=0,fail=false,now=1797011461000;
+Date.now=()=>now;
+globalThis.fetch=async url=>{
+ const u=new URL(url),p=u.searchParams.get('interval'),d=chartIntervals[p],t=Math.floor(now/1000/d)*d;
+ assert(['api.gateio.ws','fx-api.gateio.ws'].includes(u.hostname));
+ const bars=Number(u.searchParams.get('limit'));assert([84,148].includes(bars));
+ const contract=u.searchParams.get('contract');
+ count++;
+ if(contract==='SOL_USDT'&&p==='1m'&&u.hostname==='api.gateio.ws')return new Response('offline',{status:503});
+ if(fail||contract==='DOGE_USDT')return new Response('offline',{status:503});
+ const candles=Array.from({length:bars},(_,i)=>({t:t-i*d,o:'20',h:'22',l:'19',c:'21',v:2}));
+ return Response.json([...candles,{...candles[0],t:t+d},{...candles[0],h:'0'}]);
+};
+assert.equal((await fetchRoute('symbol=BTC&period=2m')).status,400);
+assert.equal((await fetchRoute('symbol=ADA&period=1h')).status,400);
+assert.equal((await fetchRoute('symbol=BTC&period=1h','POST')).status,404);
+assert.equal(count,0);
+for(const [k,d] of Object.entries(chartIntervals)){
+ const r=await fetchRoute('symbol=BTC&period='+k), j=await r.json();
+ assert.equal(r.status,200);assert.equal(j.symbol,'BTC');assert.equal(j.period,k);assert.equal(j.candles.length,84);
+ assert.equal(j.start%d,0);assert.equal(j.candles.at(-1)[0],j.start);assert.equal(j.candles[1][0]-j.candles[0][0],d);
+}
+await fetchRoute('symbol=BTC&period=1h');
+assert.equal(count,Object.keys(chartIntervals).length);
+const warm=await fetchRoute('symbol=BTC&period=1h&warmup=1');assert.equal(warm.status,200);
+assert.equal((await warm.json()).candles.length,148);
+assert.equal((await (await fetchRoute('symbol=BTC&period=1h')).json()).candles.length,84);
+assert.equal(count,Object.keys(chartIntervals).length+1);
+assert.equal((await fetchRoute('symbol=DOGE&period=1h')).status,503);
+const countBeforeFallback=count;
+const fallback=await fetchRoute('symbol=SOL&period=1m&warmup=1');
+assert.equal(fallback.status,200);assert.equal((await fallback.json()).candles.length,148);
+assert.equal(count-countBeforeFallback,2);
+fail=true;now+=6000;
+assert.equal((await fetchRoute('symbol=BTC&period=1h')).status,503);
+console.log('PASS: independently validated charts for all five intervals, allowlists, cache and upstream error');

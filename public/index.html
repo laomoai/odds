@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v5.css"><script type="module" src="/workspace-board.v4.mjs"></script></head>
+<body><main>
+<header class="siteHeader">
+  <div class="brandBlock">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="oddsLogo" width="46" height="46" aria-hidden="true" focusable="false">
+  <rect x="2" y="2" width="60" height="60" rx="15" class="logoPlate" fill="#19191d" stroke="#3b352a" stroke-width="2"/>
+  <path d="M13 42a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V29a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3z" class="logoGlyph" fill="#fada8f"/>
+  <path d="M39 42a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V19a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3z" class="logoGlyph" fill="#fada8f"/>
+  <circle cx="32" cy="29" r="2.5" class="logoGlyph" fill="#fada8f"/>
+  <circle cx="32" cy="37" r="2.5" class="logoGlyph" fill="#fada8f"/>
+</svg>
+    <div class="brandCopy"><p class="kicker">POLYMARKET MARKETS</p><h1>Odds · 涨跌看盘</h1><p class="sub">实时赔率、双周期 K 线与持仓回本计算</p></div>
+  </div>
+  <div class="siteActions">
+    <button id="themeToggle" type="button" aria-label="浅色模式" aria-pressed="false" title="切换明暗主题">
+      <svg class="themeSun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      <svg class="themeMoon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 14.3A9.2 9.2 0 0 1 9.7 3.1a9.2 9.2 0 1 0 11.2 11.2Z"/></svg>
+    </button>
+    <button id="manage" type="button" aria-label="管理自选" title="管理自选" aria-haspopup="dialog" aria-controls="settings">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h12M4 12h16M4 18h10m4-1v6m-3-3h6"/></svg>
+    </button>
+  </div>
+</header>
+<div class="marketDesk"><section id="oddsView" aria-label="赔率卡片">
+<div class="deskTitle"><h2>赔率</h2><span id="visibleMarkets"></span></div>
+<div class="bar"><div id="filters" role="group" aria-label="筛选周期"><button type="button" data-period="all" aria-pressed="true">全部</button><button type="button" data-period="15m" aria-pressed="false">15 分钟</button><button type="button" data-period="1h" aria-pressed="false">1 小时</button></div><p id="connection" aria-live="polite">正在连接公开盘口</p></div>
+<p id="quoteGuide" class="quoteGuide">投入 1U（含买入费），判对到期预计拿回（含本金）。</p>
+<section id="roundClocks" class="roundClocks" aria-label="各周期统一倒计时"></section><div id="board" aria-label="自选赔率" aria-describedby="quoteGuide"></div><span id="sortStatus" class="sr-only" aria-live="polite"></span>
+<footer>按住卡片右上角 ⠿ 可排序。每约 3 秒刷新，自动换轮。赔率按卖盘估算；买盘份数为买一往下 1¢ 的累计挂单，不保证成交。只读，不连接钱包。<a href="https://polymarket.com/crypto/15M" target="_blank" rel="noopener noreferrer">Polymarket ↗</a></footer></section>
+<section id="chartsView" aria-label="双周期 K 线">
+  <div class="chartToolbar"><h2 id="marketTitle">双周期 K 线</h2><button id="chartEma" type="button" aria-pressed="false" title="同时显示上下图的 EMA20">EMA20</button></div>
+  <div id="chartEmpty" class="empty" hidden>自选里还没有品种。通过顶部「管理自选」添加后，即可查看双周期 K 线。</div>
+  <div id="chartWorkspace" class="chartWorkspace">
+    <div class="chartColumn"><div id="chartStack" class="chartStack"></div><p class="chartCredit"><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> · © TradingView, Inc.</p></div>
+  </div>
+</section>
+<aside id="positionDesk" aria-label="当前场次持仓"></aside>
+</div>
+</main>
+<dialog id="settings"><div class="dialogHead"><div><h2>管理自选</h2><p>勾选要显示的品种和周期，自动保存在此浏览器。</p></div><form method="dialog"><button type="submit" aria-label="关闭">关闭</button></form></div><div id="choices"></div></dialog>
+</body></html>

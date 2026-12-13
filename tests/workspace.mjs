@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {limitQuote} from '../public/workspace-math.v1.mjs';
+const args={held:200,goal:100,tick:.001,fee:.05,minOrder:5};
+assert.equal(limitQuote({...args,ratio:.5}).shares,100);
+assert.match(limitQuote({...args,ratio:.5}).error,/无法回本/);
+assert.deepEqual(limitQuote({...args,ratio:.75}),{shares:150,price:.678});
+assert.deepEqual(limitQuote({...args,custom:160}),{shares:160,price:.637});
+assert.deepEqual(limitQuote({...args,ratio:.75,tick:.01}),{shares:150,price:.68});
+assert.match(limitQuote({...args,custom:201}).error,/不超过/);
+assert.match(limitQuote({...args,custom:3}).error,/最小/);
+assert.equal(limitQuote({...args,tick:null,custom:160}),null);
+assert.equal(limitQuote({...args,fee:null,custom:160}),null);

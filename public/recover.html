@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>回本计算 · Odds</title><link rel="icon" href="/odds-logo.svg"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/recover.css"><script type="module" src="/recover.mjs"></script></head>
+<body><main class="recoverMain"><header><div><p class="kicker">POLYMARKET · ODDS</p><h1>持仓回本计算</h1></div><nav aria-label="行情视图"><a href="/#odds">回看板</a><a href="/#charts">K 线图</a></nav></header>
+<form id="lookup" class="card">
+<label>持仓钱包地址<input id="wallet" required pattern="0[xX][0-9a-fA-F]{40}" placeholder="0x…" autocomplete="off" spellcheck="false" maxlength="42"></label>
+<div class="recoverInputs"><label>品种<select id="coin"><option>BTC</option><option>ETH</option><option>SOL</option><option>XRP</option><option>HYPE</option><option>BNB</option><option>DOGE</option></select></label><label>预测周期<select id="round"><option value="15m">15 分钟</option><option value="1h">1 小时</option></select></label><button type="submit">查询 / 刷新</button></div>
+<p class="fine">地址只在此浏览器保存，并发往 Polygon 节点 查询公开持仓。不连钱包，不下单。</p>
+</form>
+<p id="status" role="status" class="fine"></p><section id="results"></section>
+<details class="card" id="manual"><summary>手动试算 · 不需要钱包地址</summary><div class="recoverInputs"><label>持仓份数<input id="n" type="number" min="0.01" step="any" value="200"></label><label>预期卖价（¢）<input id="p" type="number" min="0.1" max="99.9" step="any" value="75"></label><label>待收回本金（U）<input id="c" type="number" min="0.01" step="any" value="100"></label><label>协议吃单费系数（%）<input id="f" type="number" min="0" max="100" step="any" value="5"></label></div><div id="manualOut"></div></details>
+<footer>这里只估算按当前买盘卖出的净回款。盘口会变，且持仓可能已被挂单占用；以实际成交为准。<a href="https://docs.polymarket.com/trading/fees" target="_blank" rel="noopener noreferrer">手续费说明 ↗</a></footer></main></body></html>

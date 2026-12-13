@@ -1,0 +1,72 @@
+main{max-width:1920px;padding-inline:clamp(12px,2vw,32px)}
+main>.siteHeader{grid-template-columns:minmax(0,1fr) auto}
+.siteHeader .siteActions{grid-column:2;grid-row:1}
+.marketDesk{display:grid;grid-template-columns:minmax(220px,1fr) minmax(370px,2.9fr) minmax(222px,1.04fr);gap:clamp(9px,1.1vw,18px);align-items:start}
+.marketDesk>*{min-width:0}
+.marketDesk h2{margin:0;font-size:.9rem;letter-spacing:.018em}
+.deskTitle,.chartToolbar{display:flex;min-height:34px;align-items:center;justify-content:space-between;gap:6px;margin:0 0 7px}
+.marketDesk .bar{gap:6px;flex-wrap:wrap;margin:0 0 7px}
+#filters{flex-wrap:wrap}
+.marketDesk #filters button{padding:4px 7px;font-size:.71rem;min-height:27px}
+.marketDesk .roundClocks{margin-block:0 8px}
+.marketDesk #board{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;padding:1px 2px}
+.marketDesk #board .card{position:relative;cursor:pointer;padding:9px 10px 10px;min-width:0}
+.marketDesk #board .card[data-selected=true]{box-shadow:inset 0 0 0 1px #ca983c}
+.marketDesk #board .card:has(.pickMarket:focus-visible){outline:2px solid #ca983c;outline-offset:-2px}
+.pickMarket{position:absolute;z-index:2;opacity:0;top:0;left:0;width:1px;height:1px;padding:0;border:0;min-width:0;min-height:0}
+.marketDesk .pair{--quote-size:clamp(1.5rem,2.6vw,2.65rem);padding:5px 6px 4px;margin:6px 0 0}
+.marketDesk .pair .side{padding:3px 3px 2px}
+.marketDesk .pair .depthLine{margin:2px 0 1px}
+.marketDesk .pair strong{font-size:min(var(--quote-size),calc(153cqi / var(--quote-chars,4)));line-height:1.03}
+#visibleMarkets{font-size:.71rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.marketDesk footer{margin:8px 0;font-size:.67rem}
+.marketDesk .chartWorkspace{display:block}
+.marketDesk .chartWorkspace[hidden],.marketDesk [hidden]{display:none!important}
+.marketDesk .dualHolder{height:clamp(235px,calc((100dvh - 210px)/2),560px)}
+#positionDesk{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface,var(--card,transparent));font-size:.78rem}
+.positionMeta,.positionActions,.holdingTop{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.positionMeta a{white-space:nowrap;color:inherit}
+.positionWallet,.holding{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.positionWallet p,.holding p,.positionStatus{margin:0;color:var(--muted);font-size:.72rem;line-height:1.45}
+.positionStatus{margin-top:8px;min-height:1.45em}
+#positionDesk label{display:grid;gap:4px}
+#positionDesk input{box-sizing:border-box;min-width:0;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:transparent;color:inherit;font:inherit}
+#positionDesk button{min-height:30px;padding:4px 8px;font-size:.74rem;white-space:nowrap}
+.holdingModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#positionDesk .holdingModes button[aria-pressed=true]{border-color:#b78a3c;color:var(--ink,inherit);box-shadow:inset 0 -2px #c59b53}
+.holdingTop .up{color:var(--up)}.holdingTop .down{color:var(--down)}
+.holdingResult{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;margin-top:1px;padding-top:8px;border-top:1px solid var(--line)}
+.holdingResult strong{font-size:1.23rem;font-variant-numeric:tabular-nums}
+.holdingResult p{grid-column:1/-1}
+@media(max-width:950px){
+.marketDesk{grid-template-columns:minmax(191px,1fr) minmax(0,3fr)}
+#oddsView{grid-row:span 2}
+.marketDesk .dualHolder{height:clamp(210px,calc((100dvh - 195px)/2),440px)}
+.positionCards:has(>:nth-child(2)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media(max-width:620px){
+.marketDesk{grid-template-columns:minmax(0,1fr);gap:12px}
+#oddsView{grid-row:auto}
+.marketDesk #board{grid-auto-flow:column;grid-auto-columns:clamp(177px,52vw,245px);grid-template-columns:none;overflow:auto;max-height:none;scroll-snap-type:x proximity;padding-bottom:6px}
+.marketDesk #board .card{scroll-snap-align:start}
+.marketDesk .pair{--quote-size:clamp(1.4rem,6.6vw,1.95rem)}
+.marketDesk .dualHolder{height:clamp(180px,40dvh,340px)}
+.marketDesk footer{margin-block:4px}
+}
+@media(max-width:360px){.positionCards:has(>:nth-child(2)){grid-template-columns:minmax(0,1fr)}}
+
+
+@media(max-width:620px){
+.marketDesk #board{gap:9px}
+.marketDesk #board .card{padding:8px 8px 9px}
+.marketDesk .pair{margin-top:4px;padding:4px 4px 3px}
+}
+
+.positionHeadActions,.principalEntry{display:flex;align-items:center;gap:5px}
+.principalBlock{display:grid;gap:4px;min-width:0}
+.principalEntry input{flex:1;min-width:0}
+#positionDesk .principalQuick{flex:0 0 auto;max-width:52%;overflow:hidden;text-overflow:ellipsis}
+#positionDesk .presetFeedback{margin:0;color:var(--muted);font-size:.68rem}
+#positionDesk .presetFeedback:empty{display:none}
+
+.marketDesk .quoteGuide{font-size:.7rem;line-height:1.4;color:var(--muted);margin:0 0 8px}
