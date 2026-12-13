@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v5.css"><script type="module" src="/workspace-board.v4.mjs"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v6.css"><script type="module" src="/workspace-board.v5.mjs"></script></head>
 <body><main>
 <header class="siteHeader">
   <div class="brandBlock">
@@ -24,7 +24,7 @@
 </header>
 <div class="marketDesk"><section id="oddsView" aria-label="赔率卡片">
 <div class="deskTitle"><h2>赔率</h2><span id="visibleMarkets"></span></div>
-<div class="bar"><div id="filters" role="group" aria-label="筛选周期"><button type="button" data-period="all" aria-pressed="true">全部</button><button type="button" data-period="15m" aria-pressed="false">15 分钟</button><button type="button" data-period="1h" aria-pressed="false">1 小时</button></div><p id="connection" aria-live="polite">正在连接公开盘口</p></div>
+<div class="bar"><div id="filters" role="group" aria-label="筛选周期"><button type="button" data-period="all" aria-pressed="true">全部</button><button type="button" data-period="15m" aria-pressed="false">15 分钟</button><button type="button" data-period="1h" aria-pressed="false">1 小时</button></div><p id="connection" data-health="idle" aria-live="polite">正在连接公开盘口</p></div>
 <p id="quoteGuide" class="quoteGuide">投入 1U（含买入费），判对到期预计拿回（含本金）。</p>
 <section id="roundClocks" class="roundClocks" aria-label="各周期统一倒计时"></section><div id="board" aria-label="自选赔率" aria-describedby="quoteGuide"></div><span id="sortStatus" class="sr-only" aria-live="polite"></span>
 <footer>按住卡片右上角 ⠿ 可排序。每约 3 秒刷新，自动换轮。赔率按卖盘估算；买盘份数为买一往下 1¢ 的累计挂单，不保证成交。只读，不连接钱包。<a href="https://polymarket.com/crypto/15M" target="_blank" rel="noopener noreferrer">Polymarket ↗</a></footer></section>

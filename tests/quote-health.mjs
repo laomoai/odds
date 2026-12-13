@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {quoteHealth} from '../public/quote-health.v1.mjs';
+const full={live:4,total:4},missing={live:0,total:2},some={live:1,total:2};
+assert.equal(quoteHealth({}, {})[0],'idle');
+assert.equal(quoteHealth({'15m':full},{})[0],'healthy');
+assert.equal(quoteHealth({'15m':full},{'15m':true})[0],'retry');
+assert.equal(quoteHealth({'15m':full},{'15m':true},true)[0],'idle');
+assert.equal(quoteHealth({'15m':full,'1h':missing},{})[0],'partial');
+assert.equal(quoteHealth({'15m':some},{})[0],'partial');
+assert.equal(quoteHealth({'15m':missing},{})[0],'idle');
+assert.equal(quoteHealth({'15m':full,'1h':full},{'1h':false})[0],'healthy');
