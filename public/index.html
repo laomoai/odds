@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><script type="module" src="/workspace-board.v9.mjs"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/round-target.v1.css"><script type="module" src="/workspace-board.v10.mjs"></script></head>
 <body><main>
 <header class="siteHeader">
   <div class="brandBlock">
@@ -31,6 +31,7 @@
 <section id="chartsView" aria-label="双周期 K 线">
   <div class="chartToolbar"><h2 id="marketTitle">双周期 K 线</h2><div class="chartActions">
     <button id="chartEma" type="button" aria-pressed="false" title="同时显示上下图的 EMA20">EMA20</button>
+    <button id="chartTarget" type="button" aria-pressed="false" title="在上下图显示本场 Polymarket 目标价">目标价</button>
     <button id="positionToggle" type="button" aria-expanded="false" aria-controls="positionDrawer" title="展开持仓与回本计算">
       <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 6V4h8v2M3 12h18m-11 0v2h4v-2"/></svg>
       <span id="positionSummary" aria-live="polite">持仓</span>
@@ -38,7 +39,13 @@
   </div></div>
   <div id="chartEmpty" class="empty" hidden>自选里还没有品种。通过顶部「管理自选」添加后，即可查看双周期 K 线。</div>
   <div id="chartWorkspace" class="chartWorkspace">
-    <div class="chartColumn"><div id="chartStack" class="chartStack"></div><p class="chartCredit"><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> · © TradingView, Inc.</p></div>
+    <div class="chartColumn">
+      <div id="roundComparison" hidden aria-label="本轮目标价与参考价">
+        <span title="Polymarket 本场开盘目标价"><i aria-hidden="true"></i> 目标价 <strong id="roundTarget">待公布</strong></span>
+        <span title="Gate 永续实时参考价，非 Polymarket 结算价">实时参考 <strong id="roundLive">—</strong></span>
+        <span title="Gate 永续参考价减 Polymarket 目标价；只供比较，不代表结算结果">价差 <strong id="roundDelta">—</strong></span>
+      </div>
+      <div id="chartStack" class="chartStack"></div><p class="chartCredit"><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> · © TradingView, Inc.</p></div>
   </div>
 </section>
 </div>

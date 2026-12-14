@@ -25,10 +25,11 @@ export function market(e,slug,start,end,{verifyTrade=true}={}){
      !/^0x[0-9a-f]{64}$/i.test(m.conditionId))return null;
   const ref='https://data.chain.link/streams/'+slug.split('-')[0]+'-usd-twap-60s-streams';
   const target=e.eventMetadata?.priceToBeat;
-  const reference=e.resolutionSource===ref&&m.resolutionSource===ref&&Number.isFinite(target)&&target>0?{source:ref,target}:null;
+  const referenceSource=e.resolutionSource===ref&&m.resolutionSource===ref?ref:null;
+  const reference=referenceSource&&Number.isFinite(target)&&target>0?{source:ref,target}:null;
   const f=m.feeSchedule,fee=m.feesEnabled===false?0:
     m.feesEnabled===true&&f?.exponent===1&&Number.isFinite(f.rate)&&f.rate>=0&&f.rate<=1?f.rate:null;
-  return {slug,id:m.conditionId,up:ids[outcomes.indexOf('up')],down:ids[outcomes.indexOf('down')],fee,reference,ledger:ledger(m,[ids[outcomes.indexOf('up')],ids[outcomes.indexOf('down')]])};
+  return {slug,id:m.conditionId,up:ids[outcomes.indexOf('up')],down:ids[outcomes.indexOf('down')],fee,reference,referenceSource,ledger:ledger(m,[ids[outcomes.indexOf('up')],ids[outcomes.indexOf('down')]])};
 }
 export function payout(book,fee){
   if(!Array.isArray(book?.asks)||!Number.isFinite(fee))return null;
@@ -153,6 +154,31 @@ async function load(key,start,referenceService){
     return {symbol,eventSlug:m.slug,condition:m.id,lead:currentLead(m.reference,ticks?.[m.reference?.source],start,end,now),up:readSide(books,m,'up',now),down:readSide(books,m,'down',now)};
   })};
 }
+const roundTargets=new Map();
+async function targetForRound(symbol,key,start,end){
+  const slot=symbol+':'+key, previous=roundTargets.get(slot);
+  if(previous?.start===start)return previous;
+  const state=await active(symbol,key,start,end), m=state.market;
+  if(!m?.referenceSource)return null;
+  let price=m.reference?.target;
+  if(price===undefined){
+    // Same public URL and TWAP options as the official chart; do not use the spot defaults.
+    const q=new URLSearchParams({
+      symbol,variant:key==='15m'?'fifteen':'onehour',twapEnabled:'true',twapLookbackSeconds:'60',
+      eventStartTime:new Date(start*1000).toISOString(),endDate:new Date(end*1000).toISOString(),
+    });
+    try{
+      const data=await get('https://polymarket.com/api/crypto/crypto-price?'+q,{},3000);
+      if(data?.completed!==false||data.incomplete!==true||!Number.isFinite(data.timestamp)||
+         data.timestamp<start*1000||data.timestamp>=end*1000||data.timestamp>Date.now()+2500)return null;
+      price=data.openPrice;
+    }catch{return null;}
+  }
+  if(!Number.isFinite(price)||price<=0||Date.now()>=end*1000)return null;
+  const row={symbol,period:key,start,end,eventSlug:m.slug,price,source:'polymarket'};
+  if((roundTargets.get(slot)?.start??0)<=start)roundTargets.set(slot,row);
+  return row;
+}
 function json(o,status=200){return Response.json(o,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
 async function recovery(req, url) {
   // POST avoids putting the watched address in a URL or access log.
@@ -193,7 +219,7 @@ export default {async fetch(req,env){
   const url=new URL(req.url);
   if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
   if(url.pathname==='/api/recover'){try{return await recovery(req,url)}catch{return json({error:'持仓数据暂不可用，请重试'},503)}}
-  if(req.method!=='GET'||!['/api/odds','/api/reference','/api/chart'].includes(url.pathname))return json({error:'Not found'},404);
+  if(req.method!=='GET'||!['/api/odds','/api/reference','/api/chart','/api/target'].includes(url.pathname))return json({error:'Not found'},404);
   const key=url.searchParams.get('period');
   if(url.pathname==='/api/chart'){
     const symbol=url.searchParams.get('symbol');
@@ -203,6 +229,12 @@ export default {async fetch(req,env){
   }
   if(!Object.hasOwn(periods,key))return json({error:'Unsupported period'},400);
   const start=Math.floor(Date.now()/(periods[key]*1000))*periods[key];
+  if(url.pathname==='/api/target'){
+    const symbol=url.searchParams.get('symbol'),end=start+periods[key];
+    if(!assets.includes(symbol))return json({error:'Unsupported symbol'},400);
+    const target=await targetForRound(symbol,key,start,end);
+    return json({symbol,period:key,start,end,target:Date.now()<end*1000?target:null,serverAt:Date.now()});
+  }
   if(url.pathname==='/api/reference'){
     const result=await gateReference(assets,key,start,start+periods[key]);
     return json({...result,serverAt:Date.now()});

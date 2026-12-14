@@ -1,0 +1,11 @@
+#roundComparison{display:flex;flex-wrap:wrap;align-items:center;gap:3px 14px;margin:0 0 7px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:.70rem;line-height:1.4}
+#roundComparison>span{white-space:nowrap}
+#roundComparison strong{font-variant-numeric:tabular-nums;color:var(--ink)}
+#roundComparison>span:first-child strong{color:#e7af53}
+#roundComparison i{display:inline-block;vertical-align:middle;width:12px;border-top:1px dashed #e7af53}
+[data-theme=light] #roundComparison>span:first-child strong{color:#8b550c}
+[data-theme=light] #roundComparison i{border-color:#8b550c}
+
+#chartTarget[aria-pressed=true]{color:#e7af53;border-color:currentColor}
+[data-theme=light] #chartTarget[aria-pressed=true]{color:#8b550c}
+@media(max-width:480px){.chartToolbar .chartActions{flex-wrap:wrap;justify-content:flex-end}}
