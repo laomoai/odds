@@ -148,7 +148,7 @@ async function load(key,start,referenceService){
   }
   const ticks=await tickRequest;
   const now=Date.now();
-  return {start,end,sourceAt:now,rows:assets.map((symbol,i)=>{
+  return {start,end,sourceAt:now,books,markets:ready,rows:assets.map((symbol,i)=>{
     const state=markets[i], m=state.market;
     if(now>=end*1000)return {symbol,status:'正在换轮',up:null,down:null};
     if(!m)return {symbol,eventSlug:state.eventSlug,status:state.status,up:null,down:null};
@@ -284,5 +284,19 @@ export default {async fetch(req,env){
       return json({error:'行情暂不可用，重试中'},503);
     }
   }
-  return json({...out,serverAt:Date.now()});
+  const {books,markets,...summary}=out;
+  const requested=url.searchParams.get('book');
+  const row=summary.rows.find(x=>x.symbol===requested),m=markets.find(x=>x.slug===row?.eventSlug&&x.id===row?.condition);
+  let book=null;
+  const now=Date.now();
+  if(m&&now<out.end*1000){
+    const sides={};
+    for(const side of ['up','down']){
+      const entry=books.get(m[side]), q=row[side];
+      sides[side]=matches(entry,m,side)&&q?.checkedAt===entry.checkedAt&&entry.checkedAt>=out.start*1000&&now-entry.checkedAt<12500
+        ?{bids:bookLevels(entry.book.bids,'bids').slice(0,3),checkedAt:entry.checkedAt}:null;
+    }
+    if(sides.up||sides.down)book={symbol:requested,period:key,start:out.start,end:out.end,condition:m.id,fee:m.fee,sides};
+  }
+  return json({...summary,...(requested?{book}:{}),serverAt:now});
 }};

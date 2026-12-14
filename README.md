@@ -7,7 +7,7 @@ Odds 是一个只读的 Polymarket 加密资产涨跌市场工作台。它不连
 ## 功能
 
 - **左栏：赔率。** 关注 BTC、ETH、SOL、XRP、HYPE、BNB、DOGE 的 15 分钟和 1 小时市场，自选可排序。赔率表示投入 1U（含买入费）后，判对时预计拿回的金额（含本金），不是净利润。买盘份数是买一向下 1¢ 范围内的累计挂单。
-- **盘口：** 在图表工具栏打开「盘口」，查看所选场次的 UP / DOWN 买一、卖一、点差和五档；输入份数或选持仓比例，可按买盘逐档估算卖出金额。只读，不提交订单；盘口或费率不可用时不冒充实时净额。
+- **卡片买盘：** 用小条显示买一往下 1¢ 的累计份数；点 UP / DOWN 各自的小条，在原卡片内展开该方向买一至买三。强调色标出纳入累计的档位。小条与明细使用同一轮同一份盘口快照。
 - **图表：双周期 K 线。** 点击赔率卡片切换品种。上下图各自可切换 1M、5M、15M、1H、4H，并可开启 EMA20。「目标价」开关默认关闭，选择会保存在当前浏览器。打开后，金色虚线标出所选 15M / 1H 场次的 Polymarket 目标价，换轮自动清除，未取得时不估算。K 线与实时参考来自 Gate 永续；价差仅供对照，不是 Polymarket 结算价差。
 - **持仓：按需展开。** 填入实际持有 Polymarket 代币的公开地址，图表右上角会显示本场 UP / DOWN 链上份数及各自的买一估值。点击展开回本抽屉，不压缩 K 线。抽屉按当轮买一价估算持仓金额（不扣手续费，不保证成交）；已保存地址只显示后 6 位。手填待回本金，也可以在「本金」里保存常用金额。选择 50%、75% 或自定义份数，即可反算最低参考挂价。
 - **换轮与异常。** 按场次结束时间清除旧结果，只读取新场次匹配的代币与盘口。链上查询失败不等于空仓；盘口或费率缺失时不估算挂价。
@@ -50,7 +50,7 @@ npx wrangler@4.73.0 deploy --config wrangler.production.toml
 | --- | --- |
 | `GET /api/odds?period=15m` | Polymarket 当轮赔率；也可传 `1h` |
 | `GET /api/chart?symbol=BTC&period=5m` | Gate 永续 K 线 |
-| `GET /api/orderbook?symbol=BTC&period=15m` | 当前场次的两侧盘口与已验证费率，仅在面板打开时刷新 |
+| `GET /api/orderbook?symbol=BTC&period=15m` | 当前场次的两侧盘口与已验证费率；页面内使用同快照的 odds?book=BTC 参数 |
 | `GET /api/target?symbol=BTC&period=15m` | 当前 15M / 1H 的 Polymarket 目标价，缺失为 null |
 | `GET /api/reference?period=15m` | Gate 参考价格与当轮方向 |
 | `POST /api/recover` | 当前场次的链上份数与参考盘口，JSON 字段为 `wallet`、`symbol`、`period` |

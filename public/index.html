@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/round-target.v1.css"><link rel="stylesheet" href="/orderbook.v1.css"><script type="module" src="/workspace-board.v11.mjs"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/round-target.v1.css"><link rel="stylesheet" href="/depth-card.v2.css"><script type="module" src="/workspace-board.v12.mjs"></script></head>
 <body><main>
 <header class="siteHeader">
   <div class="brandBlock">
@@ -27,13 +27,12 @@
 <div class="bar"><div id="filters" role="group" aria-label="筛选周期"><button type="button" data-period="all" aria-pressed="true">全部</button><button type="button" data-period="15m" aria-pressed="false">15 分钟</button><button type="button" data-period="1h" aria-pressed="false">1 小时</button></div><p id="connection" data-health="idle" aria-live="polite">正在连接公开盘口</p></div>
 <p id="quoteGuide" class="quoteGuide">投入 1U（含买入费），判对到期预计拿回（含本金）。</p>
 <section id="roundClocks" class="roundClocks" aria-label="各周期统一倒计时"></section><div id="board" aria-label="自选赔率" aria-describedby="quoteGuide"></div><span id="sortStatus" class="sr-only" aria-live="polite"></span>
-<footer>按住卡片右上角 ⠿ 可排序。每约 3 秒刷新，自动换轮。赔率按卖盘估算；买盘份数为买一往下 1¢ 的累计挂单，不保证成交。只读，不连接钱包。<a href="https://polymarket.com/crypto/15M" target="_blank" rel="noopener noreferrer">Polymarket ↗</a></footer></section>
+<footer>按住卡片右上角 ⠿ 可排序。每约 3 秒刷新，自动换轮。赔率按卖盘估算；买盘为买一往下 1¢ 的累计份数；点买盘小条可看买一到买三。挂单不保证成交。只读，不连接钱包。<a href="https://polymarket.com/crypto/15M" target="_blank" rel="noopener noreferrer">Polymarket ↗</a></footer></section>
 <section id="chartsView" aria-label="双周期 K 线">
   <div class="chartToolbar"><h2 id="marketTitle">双周期 K 线</h2><div class="chartActions">
-    <button id="chartEma" type="button" aria-pressed="false" title="同时显示上下图的 EMA20">EMA20</button>
-    <button id="chartTarget" type="button" aria-pressed="false" title="在上下图显示本场 Polymarket 目标价">目标价</button>
-    <button id="chartBook" type="button" aria-expanded="false" aria-controls="chartOrderBook" title="展开当前场次盘口">盘口</button>
-    <button id="positionToggle" type="button" aria-expanded="false" aria-controls="positionDrawer" title="展开持仓与回本计算">
+    <button class="chartTool" id="chartEma" type="button" aria-pressed="false" title="同时显示上下图的 EMA20">EMA20</button>
+    <button class="chartTool" id="chartTarget" type="button" aria-pressed="false" title="在上下图显示本场 Polymarket 目标价">目标价</button>
+    <button class="chartTool" id="positionToggle" type="button" aria-expanded="false" aria-controls="positionDrawer" title="展开持仓与回本计算">
       <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 6V4h8v2M3 12h18m-11 0v2h4v-2"/></svg>
       <span id="positionSummary" aria-live="polite">持仓</span>
     </button>
@@ -46,22 +45,6 @@
         <span title="Gate 永续实时参考价，非 Polymarket 结算价">实时参考 <strong id="roundLive">—</strong></span>
         <span title="Gate 永续参考价减 Polymarket 目标价；只供比较，不代表结算结果">价差 <strong id="roundDelta">—</strong></span>
       </div>
-      <section id="chartOrderBook" aria-label="当前场次盘口与卖出估算" hidden>
-        <header class="bookHeader">
-          <div class="bookSides" role="group" aria-label="盘口方向"><button type="button" data-book-side="up" aria-pressed="true">UP</button><button type="button" data-book-side="down" aria-pressed="false">DOWN</button></div>
-          <span id="bookStatus" role="status"></span>
-          <button type="button" id="bookMore" aria-expanded="false" aria-controls="bookLevels">更多</button>
-          <button type="button" id="bookClose" aria-label="收起盘口">×</button>
-        </header>
-        <div class="bookQuotes"><span>买一 <strong id="bookBid">—</strong></span><span>卖一 <strong id="bookAsk">—</strong></span><span>点差 <strong id="bookSpread">—</strong></span></div>
-        <div class="bookSale">
-          <div class="bookSizes" role="group" aria-label="估算卖出份数"><span>卖出</span><button type="button" data-book-size="50">50%</button><button type="button" data-book-size="75">75%</button><button type="button" data-book-size="100">全仓</button><button type="button" data-book-size="custom">自定义</button></div>
-          <label id="bookShares"><input id="bookCustom" type="number" inputmode="decimal" min="0" max="1000000000000" step="any" aria-label="卖出份数" placeholder="份数"> 份</label>
-          <span class="bookReturn" title="按当前买盘逐档估算，不保证成交；链上份数未扣未成交挂单。">预计到手 <strong id="bookValue">—</strong></span>
-        </div>
-        <p id="bookNote"></p>
-        <div id="bookLevels" hidden><section><h3>买盘五档</h3><div id="bookBids"></div></section><section><h3>卖盘五档</h3><div id="bookAsks"></div></section></div>
-      </section>
       <div id="chartStack" class="chartStack"></div><p class="chartCredit"><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> · © TradingView, Inc.</p></div>
   </div>
 </section>

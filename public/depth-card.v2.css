@@ -1,0 +1,26 @@
+.chartToolbar .chartActions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.chartToolbar .chartActions :is(#chartEma,#chartTarget,#positionToggle){display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:32px;padding:5px 9px;font-size:.75rem;font-weight:550;line-height:1.2;border:1px solid var(--line);border-radius:7px;box-shadow:none;color:var(--ink);background:var(--card)}
+.chartToolbar .chartActions :is(#chartEma,#chartTarget,#positionToggle):is([aria-pressed=true],[aria-expanded=true]){border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--card))}
+.marketDesk .pair .cardDepthButton{display:grid;gap:4px;margin:4px 0 0;padding:3px 4px 4px;width:100%;min-width:0;border:1px solid transparent;border-radius:5px;background:transparent;text-align:center;font:inherit;font-size:.68rem;color:var(--muted);line-height:1.25;min-height:29px}
+.marketDesk .pair .cardDepthButton:is(:hover,[aria-expanded=true]){border-color:var(--line);background:var(--card)}
+.marketDesk .pair .cardDepthButton:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.depthLabel{white-space:normal;overflow-wrap:anywhere}
+.depthLabel::after{content:' ⌄';font-size:.72em}
+.cardDepthButton[aria-expanded=true] .depthLabel::after{content:' ⌃'}
+.depthMeter,.depthVolumeTrack{display:block;min-width:0;background:var(--line);border-radius:3px;overflow:hidden}
+.depthMeter{height:4px}
+.depthMeter i,.depthVolumeTrack i{display:block;height:100%;border-radius:inherit;background:#a88443}
+.depthMeter i[data-tier="1"]{background:#b98225}
+.depthMeter i[data-tier="2"]{background:#d9ad58}
+.depthMeter i[data-tier="3"]{background:#64b88f}
+.depthMeter i[data-tier="4"]{background:#16815a}
+.depthExpanded{margin-top:7px;padding:6px 3px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;cursor:default}
+.depthExpandedTitle{display:flex;justify-content:space-between;gap:4px;font-weight:650;font-size:.72rem;margin-bottom:4px}
+.depthExpandedTitle span,.depthWaiting{font-size:.68rem;font-weight:400;color:var(--muted)}
+.depthWaiting{margin:0 0 5px}
+.depthVolumeRow{display:grid;grid-template-columns:65px minmax(12px,1fr) 52px;align-items:center;gap:5px;min-height:22px;font-size:.71rem}
+.depthVolumeRow strong{text-align:right;overflow:hidden;text-overflow:ellipsis}
+.depthVolumeTrack{height:7px}
+.depthVolumeTrack i{background:color-mix(in srgb,var(--green) 50%,var(--line))}
+.depthVolumeRow[data-near=true] .depthVolumeTrack i{background:var(--green)}
+.depthPrice{white-space:nowrap;color:var(--muted)}

@@ -1,0 +1,667 @@
+import {quoteHealth} from './quote-health.v1.mjs';
+import {mountPositionDesk} from './workspace-position.v6.mjs';
+const symbols=['BTC','ETH','SOL','XRP','HYPE','BNB','DOGE'], periods={'15m':900,'1h':3600};
+const names={BTC:'比特币',ETH:'以太坊',SOL:'Solana',XRP:'瑞波币',HYPE:'Hyperliquid',BNB:'BNB',DOGE:'狗狗币'};
+const $=s=>document.querySelector(s), panel=$('#board'), settings=$('#settings');
+const all=Object.keys(periods).flatMap(p=>symbols.map(s=>s+':'+p));
+const storage='poly-odds-watch-v1';
+const defaults=all.filter(k=>k.endsWith(':15m')&&!k.startsWith('DOGE:'));
+let chosen=defaults,filter='all';
+let marketKey=null, preferredKey=null, openBook=null, openSide=null;
+try{preferredKey=localStorage.getItem("poly-odds-active-market-v1")}catch{}
+try {const old=JSON.parse(localStorage.getItem(storage));if(Array.isArray(old))chosen=[...new Set(old.filter(x=>all.includes(x)))];}catch{}
+function saveOrder(){try{localStorage.setItem(storage,JSON.stringify(chosen));}catch{}}
+const results={},errors={},busy=new Set();
+let offset=0,shown=[],cards=new Map();
+const make=(tag,cls,v)=>{const e=document.createElement(tag);e.className=cls||'';if(v)e.textContent=v;return e;};
+const cents=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:4});
+const units=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:0});
+function depthView(depth,now,roundStart){
+  if(!Number.isFinite(depth?.at)||depth.at<roundStart*1000||now-depth.at>=12500||depth.at-now>3000)return {text:'买盘 —'};
+  if(depth.shares===0&&depth.floor===null)return {text:'暂无买单'};
+  if(!Number.isFinite(depth.floor)||depth.floor<0||depth.floor>=1||!Number.isFinite(depth.shares)||depth.shares<=0)return {text:'买盘 —'};
+  const tier=depth.shares<100?'1':depth.shares<500?'2':depth.shares<2000?'3':'4';
+  const qty=depth.shares<1?'<1':units.format(Math.floor(depth.shares));
+  return {text:'≥'+cents.format(depth.floor*100)+'¢ · ',qty,tier,shares:depth.shares};
+}
+function renderDepth(cell,view){
+  const signature=JSON.stringify(view);
+  if(cell.dataset.rendered===signature)return;
+  cell.dataset.rendered=signature;
+  const label=make('span','depthLabel');
+  const meter=make('span','depthMeter'),fill=make('i');
+  meter.setAttribute('aria-hidden','true');meter.append(fill);
+  if(view.qty===undefined){label.textContent=view.text;fill.style.width='0%';}
+  else{
+    const qty=make('span','depthQty',view.qty);qty.dataset.tier=view.tier;fill.dataset.tier=view.tier;
+    label.append(view.text,qty,' 份');
+    // Log scale keeps shallow books visible without treating large quantities as equivalent.
+    fill.style.width=Math.min(100,100*Math.log1p(view.shares)/Math.log1p(5000)).toFixed(1)+'%';
+  }
+  cell.replaceChildren(label,meter);
+}
+function depthDetails(key,side,row,detail,end,now){
+  const view=cards.get(key);if(!view)return;
+  const q=row?.[side], data=detail?.sides?.[side];
+  const ready=detail?.symbol===key.split(':')[0]&&detail?.period===key.split(':')[1]&&detail.end===end&&
+    row?.condition&&detail.condition===row.condition&&data&&data.checkedAt===q?.checkedAt&&
+    Number.isFinite(data.checkedAt)&&data.checkedAt>= (end-periods[key.split(':')[1]])*1000&&now-data.checkedAt>=-2500&&now-data.checkedAt<12500;
+  const bids=ready&&Array.isArray(data.bids)?data.bids.slice(0,3).filter(l=>Array.isArray(l)&&Number.isFinite(l[0])&&l[0]>0&&Number.isFinite(l[1])&&l[1]>0):null;
+  const signature=JSON.stringify([side,ready,bids,q?.depth?.floor]);
+  if(view.expanded.dataset.rendered===signature)return;view.expanded.dataset.rendered=signature;
+  const headline=make('div','depthExpandedTitle',side.toUpperCase()+' · 买盘前三档');
+  const meta=make('span','','每档份数');headline.append(meta);
+  if(!bids?.length){
+    view.expanded.replaceChildren(headline,make('p','depthWaiting',bids?'当前没有买单':'等待本轮盘口…'));return;
+  }
+  const max=Math.max(...bids.map(x=>x[1]));
+  const rows=bids.map(([price,amount],i)=>{
+    const line=make('div','depthVolumeRow'),tag=make('span','depthPrice','买'+(i+1)+' '+cents.format(price*100)+'¢');
+    const bar=make('span','depthVolumeTrack'),fill=make('i');
+    fill.style.width=(amount/max*100).toFixed(2)+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);
+    const inRange=Number.isFinite(q?.depth?.floor)&&price+1e-10>=q.depth.floor;
+    line.dataset.near=String(inRange);
+    line.title=inRange?'这一档计入上方「近 1¢」累计份数':'这一档不计入上方「近 1¢」累计份数';
+    const qty=make('strong','',amount<1?'<1':units.format(Math.floor(amount)));
+    line.append(tag,bar,qty);return line;
+  });
+  view.expanded.replaceChildren(headline,...rows);
+}
+const cn=p=>p==='15m'?'15M':'1H';
+function coinLogo(symbol,cls='mark'){
+  const img=make('img',cls);
+  img.alt='';
+  img.decoding='async';
+  img.addEventListener('error',()=>{img.style.visibility='hidden';},{once:true});
+  img.src='/icons/'+symbol.toLowerCase()+'.png';
+  return img;
+}
+const time=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const timers={};
+for(const [key,duration] of Object.entries(periods)){
+  const box=make('div','roundClock'), top=make('div','roundMeta');
+  const label=make('strong','roundPeriod',key==='15m'?'15 分钟':'1 小时');
+  const range=make('span','roundRange'), seconds=make('span','roundSeconds');
+  const progress=make('progress','roundBar');
+  progress.max=duration;
+  progress.setAttribute('aria-label',label.textContent+'本轮剩余');
+  top.append(label,range,seconds);box.append(top,progress);
+  $('#roundClocks').append(box);
+  timers[key]={box,range,seconds,progress};
+}
+function endsAt(p,now){return (Math.floor(now/(periods[p]*1000))+1)*periods[p];}
+function renderClocks(now){
+  for(const [p,t] of Object.entries(timers)){
+    t.box.hidden=filter!=='all'&&filter!==p;
+    const end=endsAt(p,now),left=Math.max(0,end-now/1000),sec=Math.ceil(left);
+    t.range.textContent=time.format((end-periods[p])*1000)+'–'+time.format(end*1000)+' UTC+8';
+    t.seconds.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+    t.progress.value=left;
+    t.box.classList.toggle('ending',left<=60);
+  }
+}
+function currentEventHref(symbol,period,now=Date.now()+offset){
+  const data=results[period], end=endsAt(period,now), start=end-periods[period];
+  if(data?.start!==start||data.end!==end||end*1000-now<=500)return '';
+  const slug=symbol.toLowerCase()+'-updown-'+period+'-'+start;
+  return data.bySymbol.get(symbol)?.eventSlug===slug?'https://polymarket.com/zh/event/'+slug:'';
+}
+function eventLink(symbol,period){
+  const link=make('a','eventLink');
+  link.hidden=true;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.title='在新标签页打开 '+symbol+' '+cn(period)+' 本轮预测';
+  link.setAttribute('aria-label',link.title);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path=document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d','M13 5h6v6m0-6-8 8m6-1v6a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h6');
+  svg.append(path);link.append(svg);
+  const requireCurrent=e=>{
+    if(!link.hasAttribute('href')||link.href!==currentEventHref(symbol,period)){
+      e.preventDefault();render();
+    }
+  };
+  link.addEventListener('click',requireCurrent);
+  link.addEventListener('auxclick',requireCurrent);
+  return link;
+}
+let drag=null;
+function move(from,to,restoreFocus=false){
+  if(from===to||!shown.includes(from)||!shown.includes(to))return;
+  const reordered=shown.slice();
+  const targetIndex=reordered.indexOf(to);
+  reordered.splice(reordered.indexOf(from),1);
+  reordered.splice(targetIndex,0,from);
+  const visible=new Set(shown);
+  let i=0;
+  chosen=chosen.map(k=>visible.has(k)?reordered[i++]:k);
+  saveOrder();refreshGrid();
+  if(restoreFocus)cards.get(from)?.grip.focus({preventScroll:true});
+  $('#sortStatus').textContent=from.replace(':',' · ')+' 移到第 '+(targetIndex+1)+' 位';
+}
+function clearDrag(){
+  if(!drag)return;
+  drag.card.classList.remove('dragging');drag.over?.classList.remove('dropTarget');
+  const grip=drag.grip,id=drag.id;
+  drag=null;
+  if(grip.hasPointerCapture(id))grip.releasePointerCapture(id);
+}
+function markTarget(e){
+  if(drag?.id!==e.pointerId)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+  drag.moved=true;
+  drag.card.classList.add('dragging');
+  drag.over?.classList.remove('dropTarget');
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.card[data-key]');
+  drag.over=target&&target!==drag.card&&panel.contains(target)?target:null;
+  drag.over?.classList.add('dropTarget');
+}
+panel.addEventListener('pointermove',markTarget);
+panel.addEventListener('pointerup',e=>{
+  if(drag?.id!==e.pointerId)return;
+  markTarget(e);
+  const {key,over,moved}=drag;
+  clearDrag();
+  if(moved&&over)move(key,over.dataset.key);
+});
+for(const event of ['pointercancel','lostpointercapture'])panel.addEventListener(event,e=>{if(drag?.id===e.pointerId)clearDrag();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clearDrag();});
+function refreshGrid(){
+  clearDrag();
+  shown=chosen.filter(k=>filter==='all'||k.endsWith(':'+filter));
+  panel.replaceChildren();cards.clear();
+  $('#visibleMarkets').textContent=shown.length===chosen.length?shown.length+' 个自选':shown.length+' / '+chosen.length+' 个自选';
+  for(const key of shown){
+    const [s,p]=key.split(':'),card=make('article','card'),top=make('div','cardHead'),id=make('div','coinRow');
+    const mark=coinLogo(s);
+    const title=make('div','coinText');title.append(make('h2','',s),make('span','coinName',names[s]));
+    card.dataset.key=key;
+    const select=make('button','pickMarket');select.type='button';select.setAttribute('aria-label',s+' '+cn(p)+' · 查看 K 线和持仓');
+    select.onclick=()=>chooseMarket(key,true);
+    card.onclick=e=>{if(!e.target.closest('a,button,input,.depthExpanded'))chooseMarket(key,true);};
+    const grip=make('button','grip','⠿'), tail=make('div','cardTail');
+    grip.type='button';
+    grip.setAttribute('aria-label','排序 '+s+' '+cn(p));
+    grip.title='按住拖动；也可用方向键移动';
+    grip.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||shown.length<2)return;
+      clearDrag();
+      drag={id:e.pointerId,key,card,grip,x:e.clientX,y:e.clientY,over:null,moved:false};
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('keydown',e=>{
+      const delta={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+      if(!delta)return;
+      e.preventDefault();
+      const other=shown[shown.indexOf(key)+delta];
+      if(other)move(key,other,true);
+    });
+    tail.append(make('span','period',cn(p)),grip);
+    const link=eventLink(s,p);id.append(mark,title,link);top.append(id,tail);
+    const pair=make('div','pair'), nodes={}, depth={}, expanded=make('div','depthExpanded');
+    expanded.id='depth-'+key.replace(':','-');expanded.hidden=true;
+    for(const [side,label] of [['up','UP 涨'],['down','DOWN 跌']]){
+      const wrap=make('div','side '+side), val=make('strong','','—');wrap.append(make('span','sideLabel',label),val);
+      const row=make('button','depthLine cardDepthButton','买盘 —');
+      row.type='button';row.dataset.depthSide=side;
+      row.setAttribute('aria-label',s+' '+cn(p)+' '+side.toUpperCase()+' 买盘前三档');
+      row.setAttribute('aria-expanded','false');row.setAttribute('aria-controls',expanded.id);
+      row.onclick=()=>{
+        if(openBook===key&&openSide===side){openBook=null;openSide=null;mountBookPanel();render();return;}
+        openBook=key;openSide=side;chooseMarket(key,true);poll();
+      };
+      wrap.append(row);depth[side]=row;nodes[side]=val;pair.append(wrap);
+      if(side==='up')pair.append(make('span','colon','：'));
+    }
+    card.append(top,pair,expanded,select);panel.append(card);cards.set(key,{nodes,depth,grip,link,card,select,expanded});
+  }
+  if(!shown.length){const empty=make('section','empty','这个视图还没有品种。');const b=make('button','','添加品种');b.onclick=()=>settings.showModal();empty.append(b);panel.append(empty);}
+  if(!shown.includes(openBook)){openBook=null;openSide=null;}
+  chooseMarket(shown.includes(marketKey)?marketKey:shown.includes(preferredKey)?preferredKey:shown[0]||null);
+  render();poll();
+}
+function render(){
+  const now=Date.now()+offset;
+  renderClocks(now);
+  const coverage={};
+  for(const key of shown){
+    const [s,p]=key.split(':'),c=cards.get(key),data=results[p],end=endsAt(p,now);
+    const row=!errors[p]&&data?.end===end&&Number.isFinite(data.sourceAt)&&now-data.sourceAt>=-2500&&now-data.sourceAt<12500?data.bySymbol.get(s):null;
+    const href=currentEventHref(s,p,now);
+    coverage[p]??={live:0,total:0};coverage[p].total+=2;
+    if(href){
+      if(c.link.getAttribute('href')!==href)c.link.href=href;
+      c.link.hidden=false;
+    }else{
+      c.link.hidden=true;
+      c.link.removeAttribute('href');
+    }
+    for(const side of ['up','down']){
+      const q=row?.[side], live=Number.isFinite(q?.value)&&Number.isFinite(q?.at)&&now-q.at>=-2500&&now-q.at<12500;
+      const amount=live?q.value.toFixed(2):'—';
+      const cell=c.nodes[side];
+      if(cell.textContent!==amount){
+        cell.textContent=amount;
+        cell.style.setProperty('--quote-chars',String(Math.max(4,amount.length)));
+      }
+      c.nodes[side].title=live?'预计到期拿回 '+q.value.toFixed(2)+' U':q?.status||row?.status||'等待本轮新报价';
+      const status=q?.status||row?.status||(errors[p]?'行情暂不可用，重试中':data?.end===end?'报价暂未更新':'等待本轮报价');
+      const depth=q?.depth?depthView(q.depth,now,end-periods[p]):{text:q?.value!=null?'买盘 —':status};
+      c.depth[side].title=(q?.depth?'近 1¢ 累计买盘 · 点击看前三档':status+' · 点击看前三档');
+      renderDepth(c.depth[side],depth);
+      if(live)coverage[p].live++;
+    }
+  }
+  if(marketKey){
+    const [s,p]=marketKey.split(':'),end=endsAt(p,now),data=results[p];
+    const m=!errors[p]&&data?.end===end&&Number.isFinite(data.sourceAt)&&now-data.sourceAt>=-2500&&now-data.sourceAt<12500?data.bySymbol.get(s):null;
+    if(openBook===marketKey&&openSide)depthDetails(marketKey,openSide,m,data?.book,end,now);
+    positions.select(s,p,end,currentEventHref(s,p,now));
+    positions.mark(m?.condition?{condition:m.condition,up:{price:m.up?.bestBid,at:m.up?.checkedAt},down:{price:m.down?.bestBid,at:m.down?.checkedAt}}:null,now);
+  }
+  const status=$('#connection'), [state,label]=quoteHealth(coverage,errors,document.hidden);
+  if(status.dataset.health!==state)status.dataset.health=state;
+  if(status.textContent!==label)status.textContent=label;
+}
+const periodNeeded=()=>new Set(shown.map(k=>k.split(':')[1]));
+async function poll(){
+  if(document.hidden)return;
+  for(const p of periodNeeded()){
+    if(busy.has(p))continue;
+    busy.add(p);
+    const getBook=openBook?.split(':')[1]===p?openBook.split(':')[0]:null;
+    (async()=>{
+      try{
+        const start=Date.now();
+        const r=await fetch('/api/odds?period='+p+(getBook?'&book='+getBook:''),{cache:'no-store',signal:AbortSignal.timeout(11000)});
+        if(!r.ok)throw Error('HTTP '+r.status);
+        const data=await r.json();
+        if(!Number.isFinite(data.serverAt)||!Array.isArray(data.rows))throw Error('invalid data');
+        offset=data.serverAt-(start+Date.now())/2;
+        results[p]={...data,bySymbol:new Map(data.rows.map(x=>[x.symbol,x]))};
+        errors[p]=false;
+      }catch{errors[p]=true;}finally{busy.delete(p);render();if(openBook?.split(':')[1]===p&&openBook.split(':')[0]!==getBook)poll();}
+    })();
+  }
+}
+$('#manage').onclick=()=>settings.showModal();
+$('#filters').addEventListener('click',e=>{
+  const b=e.target.closest('[data-period]');if(!b)return;
+  filter=b.dataset.period;for(const x of $('#filters').children)x.setAttribute('aria-pressed',String(x===b));refreshGrid();
+});
+for(const p of Object.keys(periods)){
+  const group=make('fieldset','choices'),legend=make('legend','',p==='15m'?'15 分钟':'1 小时');group.append(legend);
+  for(const s of symbols){
+    const key=s+':'+p,label=make('label','choice'),input=make('input');input.type='checkbox';input.checked=chosen.includes(key);
+    input.onchange=()=>{if(input.checked){if(!chosen.includes(key))chosen=[...chosen,key];}else chosen=chosen.filter(k=>k!==key);saveOrder();refreshGrid();};
+    label.append(input,coinLogo(s,'choiceLogo'),document.createTextNode(s));group.append(label);
+  }
+  $('#choices').append(group);
+}
+document.addEventListener('visibilitychange',()=>{render();if(!document.hidden){poll();pollCharts();pollTarget();}});
+setInterval(poll,3000);setInterval(render,500);
+
+const spans={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400};
+const priceFmt=new Intl.NumberFormat('en-US',{maximumSignificantDigits:8});
+const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const labelPeriod=p=>p.toUpperCase();
+const chartPeriods=Object.keys(spans), zoomMin=10, zoomMax=120;
+const chartPrefs='poly-odds-dual-v1';
+let pref={};
+try{pref=JSON.parse(localStorage.getItem(chartPrefs))||{};}catch{}
+let chartSymbol=null, viewSymbol=pref.symbol, emaOn=pref.ema===true;
+const emaButton=$('#chartEma'),targetButton=$('#chartTarget');
+let targetOn=pref.target===true;
+const charts=[], stocks=new Map(), served=new Map(), chartBusy=new Set();
+const drawer=$('#positionDrawer'), positionToggle=$('#positionToggle'), positionClose=$('#positionClose'), summary=$('#positionSummary');
+function setDrawer(open){
+  drawer.hidden=!open;
+  positionToggle.setAttribute('aria-expanded',String(open));
+  (open?positionClose:positionToggle).focus({preventScroll:true});
+}
+positionToggle.addEventListener('click',()=>setDrawer(drawer.hidden));
+positionClose.addEventListener('click',()=>setDrawer(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden&&!settings.open){setDrawer(false);e.preventDefault();}});
+const sharesLabel=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
+let summaryKey='';
+function mountBookPanel(){
+  for(const [key,c] of cards){
+    const open=key===openBook;
+    c.expanded.hidden=!open;
+    for(const [side,b] of Object.entries(c.depth))b.setAttribute('aria-expanded',String(open&&openSide===side));
+  }
+}
+const positions=mountPositionDesk($('#positionDesk'),(state,holdings=[])=>{
+  const parts=state==='active'?holdings.map(p=>[p.side,(p.size<.01?'<0.01':sharesLabel.format(p.size))+' 份',p.valuation]):[];
+  const k=JSON.stringify([state,parts]);if(k===summaryKey)return;summaryKey=k;
+  positionToggle.dataset.position=state;
+  if(parts.length){
+    summary.setAttribute('aria-live','off');
+    summary.replaceChildren(...parts.map(([side,qty,valuation])=>{
+      const pill=make('span','positionSummarySide',side.toUpperCase()+' '+qty);
+      pill.dataset.side=side;
+      pill.append(make('span','positionSummaryValue',' · '+valuation));
+      return pill;
+    }));
+    positionToggle.title='持仓与回本 · 金额为按买一估值，未扣手续费';
+  }else{
+    summary.setAttribute('aria-live','polite');
+    summary.textContent={idle:'持仓',loading:'持仓同步中',empty:'本场无仓',unavailable:'持仓暂不可用'}[state]??'持仓';
+    positionToggle.title='展开持仓与回本计算';
+  }
+});
+const priceText=n=>priceFmt.format(n);
+const targetStates=new Map(),targetBusy=new Set();
+const targetStrip=$('#roundComparison'), targetLabel=$('#roundTarget'), liveLabel=$('#roundLive'), deltaLabel=$('#roundDelta');
+const comparisonValue=(el,text)=>{if(el.textContent!==text)el.textContent=text;};
+function savedTarget(now=Date.now()+offset){
+  if(!marketKey)return null;
+  const [s,p]=marketKey.split(':'),end=endsAt(p,now);
+  const row=targetStates.get(marketKey)?.row;
+  return row?.start===end-periods[p]&&row.end===end&&row.eventSlug===s.toLowerCase()+'-updown-'+p+'-'+row.start?row:null;
+}
+async function pollTarget(){
+  if(!targetOn||document.hidden||!marketKey)return;
+  const key=marketKey,[s,p]=key.split(':'),now=Date.now()+offset,end=endsAt(p,now);
+  const slot=key+':'+end, old=targetStates.get(key);
+  if(savedTarget(now)||targetBusy.has(slot)||(old?.end===end&&performance.now()-old.at<5500))return;
+  targetBusy.add(slot);targetStates.set(key,{end,at:performance.now(),row:null});
+  try{
+    const q=new URLSearchParams({symbol:s,period:p});
+    const r=await fetch('/api/target?'+q,{cache:'no-store',signal:AbortSignal.timeout(7400)});
+    if(!r.ok)return;
+    const data=await r.json(),row=data.target,start=end-periods[p];
+    if(targetStates.get(key)?.end!==end||data.start!==start||data.end!==end||row?.source!=='polymarket'||
+       row.symbol!==s||row.period!==p||row.start!==start||row.end!==end||
+       row.eventSlug!==s.toLowerCase()+'-updown-'+p+'-'+start||!Number.isFinite(row.price)||row.price<=0)return;
+    targetStates.set(key,{end,at:performance.now(),row});
+  }catch{}finally{targetBusy.delete(slot);paintCharts();}
+}
+function paintComparison(){
+  targetStrip.hidden=!targetOn||!marketKey;
+  if(targetStrip.hidden)return;
+  const target=savedTarget(), candidates=charts.filter(ch=>ch.live&&ch.loadedKey===chartKey(ch)&&performance.now()-(stocks.get(ch.loadedKey)?.received??-Infinity)<16000);
+  const latest=candidates.sort((a,b)=>stocks.get(b.loadedKey).sourceAt-stocks.get(a.loadedKey).sourceAt)[0]?.latest?.close;
+  const ready=Number.isFinite(latest),delta=ready&&target?latest-target.price:null;
+  const fmt=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:Math.max(2,target?.price<1?6:target?.price<10?4:2)});
+  comparisonValue(targetLabel,target?'$'+fmt.format(target.price):'待公布');
+  comparisonValue(liveLabel,ready?fmt.format(latest):'—');
+  const sign=delta>0?'+':delta<0?'−':'';
+  comparisonValue(deltaLabel,delta!==null?'≈ '+sign+fmt.format(Math.abs(delta))+' ('+sign+(Math.abs(delta)/target.price*100).toFixed(3)+'%)':'—');
+}
+function storeChart(){try{localStorage.setItem(chartPrefs,JSON.stringify({symbol:viewSymbol,upper:charts[0].period,lower:charts[1].period,upperZoom:charts[0].zoom,lowerZoom:charts[1].zoom,ema:emaOn,target:targetOn}));}catch{}}
+function chooseMarket(key,user=false){
+  const changed=key!==marketKey;
+  marketKey=key;
+  if(openBook&&openBook!==key){openBook=null;openSide=null;}
+  mountBookPanel();
+  if(user){preferredKey=key;try{localStorage.setItem('poly-odds-active-market-v1',key)}catch{}}
+  for(const [id,c] of cards){c.card.dataset.selected=String(id===key);c.select.setAttribute('aria-pressed',String(id===key));}
+  if(!key){chartSymbol=null;positions.select(null);$('#marketTitle').textContent='双周期 K 线';}
+  else {
+    const [s,p]=key.split(':');chartSymbol=s;viewSymbol=s;
+    $('#marketTitle').textContent=s+' · '+cn(p);
+    if(user)storeChart();
+  }
+  $('#chartWorkspace').hidden=!key;$('#chartEmpty').hidden=Boolean(key);
+  if(changed){paintCharts();pollCharts();pollTarget();}
+  render();
+}
+let tvLibrary=null,tvLoading=false,tvRetryAt=0;
+function loadTv(){
+  if(tvLibrary||tvLoading||Date.now()<tvRetryAt)return;
+  tvLoading=true;
+  import('/vendor/lightweight-charts-5.2.0.mjs').then(lib=>{tvLibrary=lib;tvRetryAt=0;})
+    .catch(()=>{tvRetryAt=Date.now()+4500;})
+    .finally(()=>{tvLoading=false;paintCharts();});
+}
+const chartTick=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const chartDate=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit'});
+const chartYear=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric'});
+const zoomLimit=n=>Math.min(zoomMax,Math.max(zoomMin,n));
+function buildChart(initial,fallback,savedZoom){
+  const period=chartPeriods.includes(initial)?initial:fallback, section=make('section','dualChart'),head=make('div','dualChartHead');
+  const title=make('strong','dualTitle'), stats=make('span','dualStats'), buttons=make('div','periodButtons');
+  buttons.setAttribute('role','group');buttons.setAttribute('aria-label',charts.length?'下图周期':'上图周期');
+  const holder=make('div','dualHolder'), empty=make('div','dualEmpty'), surface=make('div','tvSurface');
+  const emptyText=make('span','','正在加载 K 线…');
+  empty.setAttribute('role','status');empty.dataset.state='loading';empty.append(emptyText);
+  surface.setAttribute('role','region');surface.hidden=true;holder.append(surface,empty);
+  const zoomButtons=make('div','zoomButtons');
+  zoomButtons.setAttribute('role','group');zoomButtons.setAttribute('aria-label',charts.length?'下图缩放':'上图缩放');
+  const zoomOut=make('button','','−'),zoomIn=make('button','','+');
+  for(const [b,label] of [[zoomOut,'缩小 K 线'],[zoomIn,'放大 K 线']]){
+    b.type='button';b.disabled=true;b.title=label;b.setAttribute('aria-label',label);
+  }
+  zoomButtons.append(zoomOut,zoomIn);
+  const zoom=Number.isInteger(savedZoom)&&savedZoom>=zoomMin&&savedZoom<=zoomMax?savedZoom:null;
+  const state={period,section,holder,surface,empty,emptyText,title,stats,buttons,zoom,zoomIn,zoomOut};
+  zoomOut.onclick=()=>zoomChart(state,false);zoomIn.onclick=()=>zoomChart(state,true);
+  for(const p of chartPeriods){
+    const b=make('button','',labelPeriod(p));b.type='button';b.dataset.tf=p;
+    b.onclick=()=>{if(p===state.period)return;state.period=p;storeChart();paintChart(state);pollCharts();};
+    buttons.append(b);
+  }
+  head.append(title,stats,buttons,zoomButtons);section.append(head,holder);$('#chartStack').append(section);
+  new ResizeObserver(()=>paintChart(state)).observe(holder);
+  charts.push(state);
+}
+function chartKey(ch){return chartSymbol+':'+ch.period;}
+function validCandle(k,d,s){return Array.isArray(k)&&k.length===5&&k.every(Number.isFinite)&&k[0]%d===0&&k[0]<=s&&k[0]>=s-147*d&&k.slice(1).every(n=>n>0)&&k[2]>=Math.max(k[1],k[4])&&k[3]<=Math.min(k[1],k[4]);}
+// Seed each contiguous series with 20 closes. Do not draw across missing candles.
+function ema20(bars,interval){
+  const values=new Map(), alpha=2/21;
+  let previous=null,count=0,sum=0,ema=0;
+  for(const [t,,,,close] of bars){
+    if(previous!==null&&t-previous!==interval){count=0;sum=0;ema=0;}
+    previous=t;
+    if(++count<=20){
+      sum+=close;
+      if(count<20)continue;
+      ema=sum/20;
+    }else ema+=(close-ema)*alpha;
+    values.set(t,ema);
+  }
+  return values;
+}
+function chartPalette(){
+  return theme==='light'
+    ?{paper:'#ffffff',text:'#6b7280',grid:'#edf0f4',border:'#e5e7eb',up:'#16c35f',down:'#f04444',live:'',filled:true}
+    :{paper:'#101722',text:'#a2b4c8',grid:'#202b39',border:'#2b3643',up:'#4ccbab',down:'#f16e79',live:'#45caa6'};
+}
+function initTv(ch,w,h){
+  const {createChart,CandlestickSeries,LineSeries,LineStyle,TickMarkType,CrosshairMode}=tvLibrary;
+  ch.tv=createChart(ch.surface,{
+    width:w,height:h,
+    layout:{attributionLogo:true,fontSize:11,fontFamily:'system-ui,-apple-system,sans-serif'},
+    rightPriceScale:{scaleMargins:{top:.09,bottom:.10},minimumWidth:w<450?62:79},
+    timeScale:{rightOffset:2,minBarSpacing:2,maxBarSpacing:38,timeVisible:true,secondsVisible:false,
+      fixLeftEdge:true,tickMarkFormatter:(t,type)=>{
+        if(typeof t!=='number')return null;
+        const date=t*1000;
+        return type===TickMarkType.Year?chartYear.format(date):type===TickMarkType.Month||type===TickMarkType.DayOfMonth?chartDate.format(date):chartTick.format(date);
+      }},
+    localization:{locale:'zh-CN',timeFormatter:t=>typeof t==='number'?stamp.format(t*1000)+' UTC+8':String(t)},
+    crosshair:{mode:CrosshairMode.Normal},
+    handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:{price:true,time:true},axisDoubleClickReset:{price:true,time:true}},
+    handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
+  });
+  ch.k=ch.tv.addSeries(CandlestickSeries,{priceLineVisible:false,lastValueVisible:false,priceLineStyle:LineStyle.Dotted});
+  ch.k.applyOptions({autoscaleInfoProvider:base=>{
+    const info=base(), target=targetOn?savedTarget():null, range=ch.tv.timeScale().getVisibleLogicalRange();
+    // Keep the level in view while following the latest candle, not while browsing history.
+    if(target&&info?.priceRange&&range&&ch.rows?.length&&range.to>=ch.rows.length-2){
+      info.priceRange.minValue=Math.min(info.priceRange.minValue,target.price);
+      info.priceRange.maxValue=Math.max(info.priceRange.maxValue,target.price);
+    }
+    return info;
+  }});
+  ch.average=ch.tv.addSeries(LineSeries,{color:'#949aa1',lineWidth:1,lineStyle:LineStyle.Solid,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,visible:emaOn});
+  ch.tv.subscribeCrosshairMove(e=>{
+    ch.picked=e.point?e.seriesData.get(ch.k):null;showChartStats(ch);
+  });
+  ch.tv.timeScale().subscribeVisibleLogicalRangeChange(range=>updateZoomButtons(ch,range));
+}
+function updateZoomButtons(ch,range){
+  const n=range?range.to-range.from:0;
+  ch.zoomIn.disabled=!n||n<=zoomMin+.5;
+  ch.zoomOut.disabled=!n||n>=zoomLimit(ch.rows?.length??0)-.5;
+}
+function zoomChart(ch,closer){
+  const timeScale=ch.tv?.timeScale(),range=timeScale?.getVisibleLogicalRange();
+  if(!range||!ch.rows?.length)return;
+  const n=range.to-range.from,max=zoomLimit(ch.rows.length);
+  const next=Math.min(max,Math.max(zoomMin,Math.round(n*(closer ? .8 : 1.25))));
+  if(Math.abs(n-next)<.4)return;
+  const to=range.to;
+  timeScale.setVisibleLogicalRange({from:to-next,to});
+  ch.zoom=next;storeChart();
+}
+function setChartPalette(ch,w){
+  const {paper,text,grid,border,up,down,live,filled=false}=chartPalette();
+  ch.tv.applyOptions({layout:{background:{type:tvLibrary.ColorType.Solid,color:paper},textColor:text},
+    grid:{vertLines:{color:grid,visible:!filled},horzLines:{color:grid}},rightPriceScale:{borderColor:border,minimumWidth:w<450?62:79},
+    timeScale:{borderColor:border},crosshair:{vertLine:{color:text},horzLine:{color:text}}});
+  ch.k.applyOptions({upColor:filled?up:paper,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down,priceLineColor:live});
+}
+function showChartStats(ch){
+  const k=ch.picked?.open!==undefined?ch.picked:ch.latest;
+  if(!k){ch.stats.textContent='';ch.stats.removeAttribute('title');return;}
+  const label='开 '+priceText(k.open)+'　高 '+priceText(k.high)+'　低 '+priceText(k.low)+'　收 '+priceText(k.close);
+  ch.stats.textContent=(ch.stale?'行情暂缓 · ':ch.synced?'':'等待新 K 线 · ')+label;
+  ch.stats.title=stamp.format(k.time*1000)+' UTC+8 · '+label;
+}
+function putChartBars(ch,bars,d,key,w){
+  const ts=ch.tv.timeScale(),changed=ch.loadedKey!==key;
+  const old=ch.rows??[],range=ts.getVisibleLogicalRange();
+  const price=bars.at(-1)[4],precision=price<.1?6:price<1?5:price<10?4:price<100?3:2;
+  if(ch.precision!==precision){
+    ch.precision=precision;ch.k.applyOptions({priceFormat:{type:'price',precision,minMove:10**(-precision)}});
+  }
+  const first=bars[0][0],last=bars.at(-1)[0];
+  const byTime=new Map(bars.map(k=>[k[0],k])), averages=ema20(bars,d);
+  const rows=[],line=[];
+  for(let time=first;time<=last;time+=d){
+    const k=byTime.get(time),v=averages.get(time);
+    rows.push(k?{time,open:k[1],high:k[2],low:k[3],close:k[4]}:{time});
+    line.push(v===undefined?{time}:{time,value:v});
+  }
+  const historyUnchanged=!changed&&old.length===rows.length&&old[0]?.time===first&&
+    old.slice(0,-1).every((k,i)=>k.time===rows[i].time&&k.open===rows[i].open&&k.high===rows[i].high&&k.low===rows[i].low&&k.close===rows[i].close);
+  if(historyUnchanged&&old.at(-1)?.time===last){
+    ch.k.update(rows.at(-1));ch.average.update(line.at(-1));
+  }else{
+    ch.k.setData(rows);ch.average.setData(line);
+    if(changed||!range||!old.length){
+      const count=ch.zoom??Math.min(82,Math.max(29,Math.floor((w-75)/7)));
+      const to=rows.length+1;
+      ts.setVisibleLogicalRange({from:Math.max(0,to-count),to});
+      if(changed)ch.tv.priceScale('right').applyOptions({autoScale:true});
+    }else{
+      // Keep the same candles under the cursor when the API's rolling window advances.
+      const following=range.to>=old.length-1.5;
+      const shift=(old[0].time-first)/d;
+      const to=following?range.to+(last-old.at(-1).time)/d+shift:range.to+shift;
+      ts.setVisibleLogicalRange({from:to-(range.to-range.from),to});
+    }
+  }
+  ch.loadedKey=key;ch.rows=rows;ch.latest=rows.at(-1);ch.picked=changed?null:rows.find(k=>k.time===ch.picked?.time);
+  updateZoomButtons(ch,ts.getVisibleLogicalRange());
+}
+function paintChart(ch){
+  if(!chartSymbol)return;
+  if(!tvLibrary)loadTv();
+  const p=ch.period,key=chartKey(ch),d=spans[p],data=stocks.get(key),info=served.get(key);
+  ch.title.textContent=chartSymbol+' · '+labelPeriod(p);
+  const source='Gate '+chartSymbol+'/USDT 永续，仅供参考，不是 Polymarket 结算价';
+  ch.title.title=source;ch.surface.setAttribute('aria-label',source+' · '+labelPeriod(p)+' K 线');
+  for(const b of ch.buttons.children)b.setAttribute('aria-pressed',String(b.dataset.tf===p));
+  const w=ch.holder.clientWidth,h=ch.holder.clientHeight;
+  if(w<150||h<120)return;
+  const failures=info?.failures??0,unavailable=failures>=3;
+  const stale=Boolean(data&&(unavailable||performance.now()-data.received>16000));
+  const liveNow=data?data.serverAt+performance.now()-data.received:Date.now();
+  const active=Math.floor(liveNow/1000/d)*d;
+  const synced=data?.start===active&&data?.candles.at(-1)?.[0]===active;
+  const bars=data?.candles.filter(k=>k[0]<=active)||[];
+  const ready=Boolean(tvLibrary&&bars.length);
+  ch.empty.hidden=ready;ch.surface.hidden=!ready;
+  if(!ready){
+    const unavailableUi=unavailable||(!tvLibrary&&tvRetryAt>0);
+    const emptyState=unavailableUi?'unavailable':'loading';
+    ch.empty.dataset.state=emptyState;
+    const label=unavailable?'暂未获取到 K 线，正在重试…':unavailableUi?'图表暂未加载，正在重试…':'正在加载 K 线…';
+    if(ch.emptyText.textContent!==label)ch.emptyText.textContent=label;
+    ch.zoomIn.disabled=ch.zoomOut.disabled=true;ch.stats.textContent='';ch.live=false;
+    return;
+  }
+  if(!ch.tv)initTv(ch,w,h);
+  if(ch.width!==w||ch.height!==h){ch.width=w;ch.height=h;ch.tv.resize(w,h,true);}
+  const paletteKey=theme+':'+(w<450);
+  if(ch.paletteKey!==paletteKey){ch.paletteKey=paletteKey;setChartPalette(ch,w);}
+  const signature=key+':'+JSON.stringify(bars);
+  if(signature!==ch.signature){ch.signature=signature;putChartBars(ch,bars,d,key,w);}
+  const live=Boolean(synced&&!stale&&failures===0);
+  if(ch.live!==live){ch.live=live;ch.k.applyOptions({priceLineVisible:live,lastValueVisible:live});}
+  if(ch.emaVisible!==emaOn){ch.emaVisible=emaOn;ch.average.applyOptions({visible:emaOn});}
+  const price=targetOn?(savedTarget()?.price??null):null;
+  const targetColor=theme==='light'?'#8b550c':'#e7af53';
+  const targetOptions={price,color:targetColor,lineWidth:1,lineStyle:tvLibrary.LineStyle.Dashed,axisLabelVisible:true,title:'目标价'};
+  if(price===null){
+    if(ch.targetLine){ch.k.removePriceLine(ch.targetLine);ch.targetLine=null;}
+  }else if(!ch.targetLine)ch.targetLine=ch.k.createPriceLine(targetOptions);
+  else if(ch.targetLine.options().price!==price||ch.targetLine.options().color!==targetColor)ch.targetLine.applyOptions(targetOptions);
+  ch.stale=stale;ch.synced=synced;showChartStats(ch);
+}
+
+function paintCharts(){for(const c of charts)paintChart(c);paintComparison();}
+function pollCharts(){
+  if(document.hidden||!chartSymbol)return;
+  for(const ch of charts){
+    const key=chartKey(ch),p=ch.period,s=chartSymbol,d=spans[p];
+    if(chartBusy.has(key)||performance.now()-(served.get(key)?.at??-Infinity)<1500)continue;
+    chartBusy.add(key);
+    (async()=>{
+      try{
+        const q=new URLSearchParams({symbol:s,period:p,warmup:'1'});
+        const r=await fetch('/api/chart?'+q,{cache:'no-store',signal:AbortSignal.timeout(6200)});
+        if(!r.ok)throw Error('HTTP '+r.status);
+        const data=await r.json();
+        if(data.symbol!==s||data.period!==p||!Number.isInteger(data.start)||data.start%d!==0||
+           !Number.isFinite(data.sourceAt)||!Number.isFinite(data.serverAt)||data.serverAt<data.sourceAt||
+           !Array.isArray(data.candles)||!data.candles.length||data.candles.some((k,i)=>!validCandle(k,d,data.start)||i&&k[0]<=data.candles[i-1][0]))throw Error('K 线数据异常');
+        if((stocks.get(key)?.sourceAt??0)<=data.sourceAt)stocks.set(key,{...data,received:performance.now()-(data.serverAt-data.sourceAt),serverAt:data.sourceAt});
+        served.set(key,{at:performance.now(),failures:0});
+      }catch{served.set(key,{at:performance.now(),failures:(served.get(key)?.failures??0)+1});}
+      finally{chartBusy.delete(key);paintCharts();}
+    })();
+  }
+}
+const themeKey='poly-odds-theme-v1',themeToggle=$('#themeToggle');
+let theme='dark';
+try{if(localStorage.getItem(themeKey)==='light')theme='light';}catch{}
+function applyTheme(){
+  document.documentElement.dataset.theme=theme;
+  themeToggle.setAttribute('aria-pressed',String(theme==='light'));
+}
+applyTheme();
+themeToggle.onclick=()=>{
+  theme=theme==='dark'?'light':'dark';applyTheme();paintCharts();
+  try{localStorage.setItem(themeKey,theme);}catch{}
+};
+buildChart(pref.upper,'1h',pref.upperZoom);
+buildChart(pref.lower,'5m',pref.lowerZoom);
+targetButton.setAttribute('aria-pressed',String(targetOn));
+targetButton.onclick=()=>{
+  targetOn=!targetOn;targetButton.setAttribute('aria-pressed',String(targetOn));
+  storeChart();paintCharts();if(targetOn)pollTarget();
+};
+emaButton.setAttribute('aria-pressed',String(emaOn));
+emaButton.onclick=()=>{
+  emaOn=!emaOn;emaButton.setAttribute('aria-pressed',String(emaOn));storeChart();paintCharts();
+};
+setInterval(pollCharts,4500);setInterval(paintCharts,1000);setInterval(pollTarget,2000);
+refreshGrid();
