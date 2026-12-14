@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/round-target.v1.css"><link rel="stylesheet" href="/depth-card.v2.css"><link rel="stylesheet" href="/risk-header.v2.css"><script type="module" src="/workspace-board.v13.mjs"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/round-target.v1.css"><link rel="stylesheet" href="/depth-card.v2.css"><link rel="stylesheet" href="/risk-header.v2.css"><script type="module" src="/workspace-board.v14.mjs"></script></head>
 <body><main>
 <header class="siteHeader">
   <div class="brandBlock">
@@ -76,7 +76,7 @@
   <section class="riskHistory" aria-label="连亏记录">
     <h3>场次记录</h3>
     <p id="riskSync" role="status"></p>
-    <p class="riskExplain">复用已填的公开地址。按最近 14 天 BTC 15M 场次顺序统计，涨跌两边合并，盈利清零，打平不计。</p>
+    <p class="riskExplain">复用已填的公开地址。按 BTC 15M 场次顺序统计（最多回查 14 天），涨跌两边合并，盈利清零，打平不计。</p>
     <button id="riskWallet" type="button" hidden>前往持仓填写地址</button>
     <details id="riskDetails" hidden><summary>查看最近计入的场次</summary><ul id="riskRounds"></ul></details>
     <form id="riskManualForm"><label>手动校准<input id="riskManual" type="number" min="0" max="99" step="1" placeholder="场数" required></label><button type="submit">使用手动值</button><button id="riskManualClear" type="button">恢复自动</button></form>

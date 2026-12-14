@@ -26,10 +26,10 @@ function decode(row){
   return {slug,start,end,side,condition:row.condition_id.toLowerCase(),token:String(row.token_id),pnl,priority,
     last:amount(row.last_event_at)};
 }
-export function summarizeHistory(rows,now){
+export function summarizeHistory(rows,now,windowDays=days){
   const groups=new Map(), conditions=new Map();
   for(const row of rows){
-    const pos=decode(row);if(!pos||pos.start-300>now/1000||pos.end<now/1000-days*86400)continue;
+    const pos=decode(row);if(!pos||pos.start-300>now/1000||pos.end<now/1000-windowDays*86400)continue;
     if(conditions.has(pos.condition)&&conditions.get(pos.condition)!==pos.slug)throw Error('ambiguous round');
     conditions.set(pos.condition,pos.slug);
     const round=groups.get(pos.slug)??{...pos,positions:new Map()};
@@ -63,7 +63,7 @@ export function summarizeHistory(rows,now){
   // A past round with a still-open side can change the streak, unlike a currently running position.
   const uncertain=pending.some(at=>lastWin===null||at>=lastWin);
   return {streak:uncertain||!finished.length?null:streak,
-    bounded:!lastWin&&streak>0, pending:pending.length, rounds:finished.slice(0,50),days};
+    bounded:!lastWin&&streak>0, pending:pending.length, rounds:finished.slice(0,50),days:windowDays,anchored:lastWin!==null};
 }
 async function read(path,params){
   const r=await fetch(upstream+path+(params?'?'+params:''),{redirect:'manual',signal:AbortSignal.timeout(5000)});
@@ -82,7 +82,7 @@ async function positions(wallet,status,since){
     if(typeof next!=='string'||!next||cursors.has(next))throw Error('Incomplete history');
     cursors.add(next);q.set('cursor',next);
   }
-  throw Error('Partial history');
+  throw Object.assign(Error('Partial history'),{code:'PAGE_LIMIT'});
 }
 export async function loadRiskHistory(wallet,now=Date.now()){
   const previous=cache.get(wallet);
@@ -90,9 +90,29 @@ export async function loadRiskHistory(wallet,now=Date.now()){
   const health=(await read('/status'))?.data;
   const computed=Date.parse(health?.computed_at), lag=amount(health?.serving?.lag_seconds);
   if(!Number.isFinite(computed)||computed>now+5000||now-computed>120000||!Number.isFinite(lag)||lag<0||lag>90)throw Error('Stale history');
-  const since=Math.floor(now/1000)-days*86400-1800;
-  const rows=(await Promise.all(['OPEN','CLOSED','REDEEMABLE'].map(s=>positions(wallet,s,since)))).flat();
-  const value={...summarizeHistory(rows,Date.now()),at:Date.now(),source:'polymarket-v2'};
+  // Walk outward only if the current streak has no known winning anchor.
+  // A busy wallet should not need to page through all two weeks to show
+  // a result already established by yesterday's round.
+  const status=['OPEN','CLOSED','REDEEMABLE'];
+  let best=null;
+  for(const windowDays of [1,3,7,days]){
+    const since=Math.floor(now/1000)-windowDays*86400-7200;
+    try{
+      const rows=(await Promise.all(status.map(s=>positions(wallet,s,since)))).flat();
+      best=summarizeHistory(rows,Date.now(),windowDays);
+      if(best.anchored||best.pending>0)break;
+    }catch(e){
+      // If even a day is too busy, read six hours to establish a known lower bound;
+      // never turn an empty / truncated sample into a zero streak.
+      if(e.code!=='PAGE_LIMIT')throw e;
+      if(best)break;
+      const shorter=.25;
+      const rows=(await Promise.all(status.map(s=>positions(wallet,s,Math.floor(now/1000)-shorter*86400-1800)))).flat();
+      best=summarizeHistory(rows,Date.now(),shorter);
+      break;
+    }
+  }
+  const value={...best,at:Date.now(),source:'polymarket-v2'};
   if(cache.size>=64)cache.delete(cache.keys().next().value);cache.set(wallet,value);
   return value;
 }
