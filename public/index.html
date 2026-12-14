@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/round-target.v1.css"><link rel="stylesheet" href="/depth-card.v2.css"><script type="module" src="/workspace-board.v12.mjs"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/round-target.v1.css"><link rel="stylesheet" href="/depth-card.v2.css"><link rel="stylesheet" href="/risk-header.v1.css"><script type="module" src="/workspace-board.v13.mjs"></script></head>
 <body><main>
 <header class="siteHeader">
   <div class="brandBlock">
@@ -11,6 +11,12 @@
   <circle cx="32" cy="37" r="2.5" class="logoGlyph" fill="#fada8f"/>
 </svg>
     <div class="brandCopy"><p class="kicker">POLYMARKET MARKETS</p><h1>Odds · 涨跌看盘</h1><p class="sub">实时赔率、双周期 K 线与持仓回本计算</p></div>
+  </div>
+  <div id="riskHeader" hidden>
+    <button id="riskBadge" type="button" data-grade="plain" aria-haspopup="dialog" aria-controls="riskDialog" title="查看波幅、连亏和提醒设置">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path id="riskIconPath" d="M3 12h4l3-6 4 12 3-6h4"/></svg>
+      <span class="riskCopy"><strong id="riskAction" aria-live="polite">BTC · 15M</strong><small id="riskReasons">正在同步波幅与连亏…</small></span>
+    </button>
   </div>
   <div class="siteActions">
     <button id="themeToggle" type="button" aria-label="浅色模式" aria-pressed="false" title="切换明暗主题">
@@ -55,4 +61,25 @@
 </aside>
 </main>
 <dialog id="settings"><div class="dialogHead"><div><h2>管理自选</h2><p>勾选要显示的品种和周期，自动保存在此浏览器。</p></div><form method="dialog"><button type="submit" aria-label="关闭">关闭</button></form></div><div id="choices"></div></dialog>
+<dialog id="riskDialog" aria-labelledby="riskTitle">
+  <div class="dialogHead"><div><h2 id="riskTitle">BTC 15M 风险提醒</h2><p>仅提示，不下单、不拦单。</p></div><form method="dialog"><button type="submit">关闭</button></form></div>
+  <form id="riskFields" class="riskSettings">
+    <label>波幅窗口（分钟）<input name="minutes" type="number" min="10" max="75" step="1" required></label>
+    <label>阈值单位<select name="unit"><option value="pct">百分比 %</option><option value="usd">美元 $</option></select></label>
+    <fieldset id="risk_pct"><legend>波幅低于（%）</legend><label>别追价<input name="pct0" type="number" min=".001" step="any" required></label><label>先观望<input name="pct1" type="number" min=".001" step="any" required></label><label>暂停<input name="pct2" type="number" min=".001" step="any" required></label></fieldset>
+    <fieldset id="risk_usd" hidden><legend>波幅低于（$）</legend><label>别追价<input name="usd0" type="number" min=".01" step="any" required></label><label>先观望<input name="usd1" type="number" min=".01" step="any" required></label><label>暂停<input name="usd2" type="number" min=".01" step="any" required></label></fieldset>
+    <label>连亏几场提醒减半<input name="warn" type="number" min="1" max="29" step="1" required></label>
+    <label>连亏几场提醒暂停<input name="pause" type="number" min="2" max="30" step="1" required></label>
+    <label class="riskSound"><input name="sound" type="checkbox">提示音（默认关闭）</label><button type="submit" class="riskSave">保存设置</button>
+  </form>
+  <p class="riskExplain">波幅按 Gate 合约已收盘 1M K 线计算。阈值仅作观察参考。</p>
+  <section class="riskHistory" aria-label="连亏记录">
+    <h3>场次记录</h3>
+    <p id="riskSync" role="status"></p>
+    <p class="riskExplain">复用已填的公开地址。按最近 14 天 BTC 15M 场次顺序统计，涨跌两边合并，盈利清零，打平不计。</p>
+    <button id="riskWallet" type="button" hidden>前往持仓填写地址</button>
+    <details id="riskDetails" hidden><summary>查看最近计入的场次</summary><ul id="riskRounds"></ul></details>
+    <form id="riskManualForm"><label>手动校准<input id="riskManual" type="number" min="0" max="99" step="1" placeholder="场数" required></label><button type="submit">使用手动值</button><button id="riskManualClear" type="button">恢复自动</button></form>
+  </section>
+</dialog>
 </body></html>

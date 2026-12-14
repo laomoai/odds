@@ -1,3 +1,4 @@
+import {loadRiskHistory} from './risk-history.mjs';
 import {bookLevels} from './public/orderbook-math.v1.mjs';
 import {ledger,polygonPositions} from './position-chain.mjs';
 import {gateReference,gateSeries,chartIntervals} from './gate.mjs';
@@ -201,7 +202,7 @@ async function orderbook(symbol,period,start,end){
   return result;
 }
 function json(o,status=200){return Response.json(o,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
-async function recovery(req, url) {
+async function recovery(req, url, history=false) {
   // POST avoids putting the watched address in a URL or access log.
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   const origin=req.headers.get('Origin');
@@ -215,7 +216,9 @@ async function recovery(req, url) {
   }catch{return json({error:'Invalid request'},400);}
   let input;try{input=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
   const {wallet,symbol,period:key}=input??{};
-  if(typeof wallet!=='string'||!/^0x[0-9a-f]{40}$/i.test(wallet)||!assets.includes(symbol)||!Object.hasOwn(periods,key))return json({error:'地址、品种或周期无效'},400);
+  if(typeof wallet!=='string'||!/^0x[0-9a-f]{40}$/i.test(wallet))return json({error:'地址无效'},400);
+  if(history)return json(await loadRiskHistory(wallet.toLowerCase()));
+  if(!assets.includes(symbol)||!Object.hasOwn(periods,key))return json({error:'品种或周期无效'},400);
   const start=Math.floor(Date.now()/(periods[key]*1000))*periods[key], end=start+periods[key];
   const state=await active(symbol,key,start,end), m=state.market;
   if(!m)return json({symbol,start,end,status:state.status||'当前轮暂无可用市场',positions:[],ready:false});
@@ -239,6 +242,7 @@ async function recovery(req, url) {
 export default {async fetch(req,env){
   const url=new URL(req.url);
   if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
+  if(url.pathname==='/api/risk-history'){try{return await recovery(req,url,true)}catch(e){return json({error:'连亏记录暂不可用'},e.status===429?429:503)}}
   if(url.pathname==='/api/recover'){try{return await recovery(req,url)}catch{return json({error:'持仓数据暂不可用，请重试'},503)}}
   if(req.method!=='GET'||!['/api/odds','/api/reference','/api/chart','/api/target','/api/orderbook'].includes(url.pathname))return json({error:'Not found'},404);
   const key=url.searchParams.get('period');
