@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {bookLevels,saleEstimate} from '../public/orderbook-math.v1.mjs';
+import worker from '../worker.mjs';
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
+const bids=bookLevels([[.85,40],[.86,10],[.86,30],[.9,0],['garbage',10],[.7,-1]],'bids');
+assert.deepEqual(bids,[[.86,40],[.85,40]]);
+const small=saleEstimate(bids,10,0);near(small.net,8.6);assert.equal(small.levels,1);
+const fill=saleEstimate(bids,75,.05);near(fill.gross,64.15);near(fill.net,63.686075);
+assert.equal(fill.levels,2);assert.equal(fill.partial,false);
+const big=saleEstimate(bids,100);assert.equal(big.partial,true);assert.equal(big.filled,80);assert.equal(big.feeKnown,false);near(big.net,68.4);
+assert.equal(saleEstimate([],100).filled,0);assert.equal(saleEstimate(bids,0),null);
+assert.deepEqual(bookLevels([[.91,5],[.87,10],[.88,1]],'asks'),[[.87,10],[.88,1],[.91,5]]);
+let now=1797219000000+20000;Date.now=()=>now;
+let orderbookCalls=0,caseType='standard';
+const condition='0x'+'b'.repeat(64);
+globalThis.fetch=async (url,opts)=>{
+  const u=new URL(url);
+  if(u.hostname.startsWith('gamma-')){
+    const slug=u.pathname.split('/').at(-1),start=Number(slug.split('-').at(-1));
+    return Response.json({slug,startTime:new Date(start*1000).toISOString(),markets:[{slug,endDate:new Date((start+900)*1000).toISOString(),closed:false,acceptingOrders:true,conditionId:condition,outcomes:['Up','Down'],clobTokenIds:['111','222'],feesEnabled:true,feeSchedule:{rate:.05,exponent:1}}]});
+  }
+  assert.equal(u.pathname,'/books');assert.equal(opts.method,'POST');orderbookCalls++;
+  assert.deepEqual(JSON.parse(opts.body),[{token_id:'111'},{token_id:'222'}]);
+  if(caseType==='rate')return Response.json({}, {status:429});
+  if(caseType==='roll')now+=900000;
+  const b=(asset_id,market)=>({asset_id,market,timestamp:now,bids:[{price:'.85',size:'2'},{price:'.86',size:'10'}],asks:[{price:'.88',size:'15'},{price:'.87',size:'1'}]});
+  return Response.json([null,b('111',condition),b('222','wrong-market')]);
+};
+const req=(symbol='BTC',period='15m',method='GET')=>worker.fetch(new Request('https://odds.laomo.app/api/orderbook?symbol='+symbol+'&period='+period,{method}),{});
+const first=await (await req()).json();
+assert.deepEqual(first.sides.up.bids,[[.86,10],[.85,2]]);
+assert.deepEqual(first.sides.up.asks,[[.87,1],[.88,15]]);
+assert.equal(first.sides.down,null);assert.equal(first.fee,.05);
+assert.equal((await req()).status,200);assert.equal(orderbookCalls,1);
+assert.equal((await req('OTHER')).status,400);assert.equal((await req('BTC','4h')).status,400);
+assert.equal((await req('BTC','15m','POST')).status,404);
+now+=2000;caseType='rate';assert.equal((await req()).status,429);
+caseType='roll';assert.equal((await req()).status,503);
+caseType='standard';const next=await (await req()).json();assert.equal(next.start,first.start+900);
+console.log('PASS: book isolation, sorted levels, fee math, limited depth, rate limiting and round rollover');

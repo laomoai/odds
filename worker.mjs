@@ -1,3 +1,4 @@
+import {bookLevels} from './public/orderbook-math.v1.mjs';
 import {ledger,polygonPositions} from './position-chain.mjs';
 import {gateReference,gateSeries,chartIntervals} from './gate.mjs';
 export const assets=['BTC','ETH','SOL','XRP','HYPE','BNB','DOGE'];
@@ -179,6 +180,26 @@ async function targetForRound(symbol,key,start,end){
   if((roundTargets.get(slot)?.start??0)<=start)roundTargets.set(slot,row);
   return row;
 }
+const selectedBooks=new Map();
+async function orderbook(symbol,period,start,end){
+  const slot=symbol+':'+period, old=selectedBooks.get(slot);
+  if(old?.start===start&&Date.now()-old.checkedAt<900&&Date.now()<end*1000)return old;
+  const {market:m}=await active(symbol,period,start,end);
+  if(!m)return null;
+  const {rows,checkedAt}=await fetchBooks([m.up,m.down]);
+  if(Date.now()>=end*1000||checkedAt<start*1000||checkedAt>=end*1000)return null;
+  const sides={};
+  for(const side of ['up','down']){
+    const b=rows.find(book=>book&&matches({book},m,side));
+    const time=Number(b?.timestamp),at=time<1e12?time*1000:time;
+    sides[side]=b&&Number.isFinite(at)&&at>0&&at<=checkedAt+3000
+      ?{bids:bookLevels(b.bids,'bids'),asks:bookLevels(b.asks,'asks')}:null;
+  }
+  if(!sides.up&&!sides.down)return null;
+  const result={symbol,period,start,end,eventSlug:m.slug,condition:m.id,checkedAt,fee:m.fee,sides};
+  if((selectedBooks.get(slot)?.start??0)<=start)selectedBooks.set(slot,result);
+  return result;
+}
 function json(o,status=200){return Response.json(o,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
 async function recovery(req, url) {
   // POST avoids putting the watched address in a URL or access log.
@@ -219,7 +240,7 @@ export default {async fetch(req,env){
   const url=new URL(req.url);
   if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
   if(url.pathname==='/api/recover'){try{return await recovery(req,url)}catch{return json({error:'持仓数据暂不可用，请重试'},503)}}
-  if(req.method!=='GET'||!['/api/odds','/api/reference','/api/chart','/api/target'].includes(url.pathname))return json({error:'Not found'},404);
+  if(req.method!=='GET'||!['/api/odds','/api/reference','/api/chart','/api/target','/api/orderbook'].includes(url.pathname))return json({error:'Not found'},404);
   const key=url.searchParams.get('period');
   if(url.pathname==='/api/chart'){
     const symbol=url.searchParams.get('symbol');
@@ -229,6 +250,17 @@ export default {async fetch(req,env){
   }
   if(!Object.hasOwn(periods,key))return json({error:'Unsupported period'},400);
   const start=Math.floor(Date.now()/(periods[key]*1000))*periods[key];
+  if(url.pathname==='/api/orderbook'){
+    const symbol=url.searchParams.get('symbol'),end=start+periods[key];
+    if(!assets.includes(symbol))return json({error:'Unsupported symbol'},400);
+    try{
+      const book=await orderbook(symbol,key,start,end);
+      if(book&&Date.now()<end*1000)return json({...book,serverAt:Date.now()});
+    }catch(err){
+      if(err.status===429)return json({error:'盘口来源限流'},429);
+    }
+    return json({error:'盘口暂不可用'},503);
+  }
   if(url.pathname==='/api/target'){
     const symbol=url.searchParams.get('symbol'),end=start+periods[key];
     if(!assets.includes(symbol))return json({error:'Unsupported symbol'},400);
