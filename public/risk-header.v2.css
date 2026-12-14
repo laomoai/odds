@@ -1,0 +1,50 @@
+main > .siteHeader{grid-template-columns:minmax(245px,1fr) minmax(0,2fr) minmax(90px,1fr);gap:14px}
+.siteHeader .brandBlock{grid-column:1;grid-row:1}
+.siteHeader .siteActions{grid-column:3;grid-row:1}
+#riskHeader{grid-column:2;grid-row:1;justify-self:center;width:min(100%,510px);min-width:0}
+#riskHeader[hidden],#riskDialog [hidden]{display:none!important}
+#riskBadge{display:flex;min-height:62px;box-sizing:border-box;align-items:center;gap:14px;padding:8px 14px;
+  text-align:left;width:100%;max-width:100%;border-radius:13px;color:var(--risk-fg,#e3e7f0);
+  border:1px solid var(--risk-line,#333b49);background:var(--risk-bg,#1b2029);font-family:inherit}
+[data-theme=light] #riskBadge{color:var(--risk-fg,#202a3b);border-color:var(--risk-line,#dce3ee);background:var(--risk-bg,#f5f7fb)}
+#riskBadge:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#riskBadge:hover{border-color:currentColor}
+#riskBadge svg{width:42px;height:42px;padding:8px;box-sizing:border-box;border-radius:10px;
+  background:color-mix(in srgb,currentColor 10%,transparent);flex:none;fill:none;stroke:currentColor;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#riskBadge::after{content:"";width:7px;height:7px;flex:none;margin-inline:2px 4px;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);opacity:.65}
+.riskCopy{display:grid;gap:2px;min-width:0;line-height:1.25}
+.riskCopy strong{font-size:22px;font-weight:740;letter-spacing:.012em}
+.riskCopy small{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:15px;font-weight:570}
+#riskBadge[data-grade=light],#riskBadge[data-grade=half]{--risk-bg:#30270f;--risk-fg:#ffda86;--risk-line:#635021}
+#riskBadge[data-grade=watch]{--risk-bg:#382413;--risk-fg:#ffbd83;--risk-line:#724223}
+#riskBadge[data-grade=pause]{--risk-bg:#411e25;--risk-fg:#ffb4ba;--risk-line:#86404a}
+[data-theme=light] #riskBadge[data-grade=light],[data-theme=light] #riskBadge[data-grade=half]{--risk-bg:#fff3d8;--risk-fg:#684900;--risk-line:#d7b35a}
+[data-theme=light] #riskBadge[data-grade=watch]{--risk-bg:#fff0e2;--risk-fg:#783800;--risk-line:#e3a56c}
+[data-theme=light] #riskBadge[data-grade=pause]{--risk-bg:#ffe9ed;--risk-fg:#9b2436;--risk-line:#dc92a0}
+#riskDialog{width:min(560px,calc(100% - 24px));box-sizing:border-box;max-height:85dvh;overflow:auto}
+#riskDialog :is(input,select){box-sizing:border-box;width:100%;color:inherit;background:transparent;border:1px solid var(--line);border-radius:7px;padding:7px}
+.riskSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.riskSettings label,#riskManualForm label{display:grid;gap:4px;font-size:.84rem}
+.riskSettings fieldset{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;margin:0;min-width:0;display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.riskSettings legend,.riskExplain,#riskSync{font-size:.78rem;color:var(--muted)}
+.riskSettings .riskSound{display:flex;align-items:center;gap:5px}
+#riskDialog input[type=checkbox]{width:auto}
+.riskSave{justify-self:end}
+.riskHistory h3{margin:.7rem 0 .4rem;font-size:.95rem}
+#riskManualForm{display:flex;align-items:end;flex-wrap:wrap;gap:6px;margin-top:10px}
+#riskManualForm input{max-width:78px}
+#riskRounds{padding:0;margin:8px 0;list-style:none}
+#riskRounds li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:.82rem;border-bottom:1px solid var(--line)}
+@media(max-width:800px){
+  main > .siteHeader{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .siteHeader .siteActions{grid-column:2}
+  #riskHeader{grid-column:1/-1;grid-row:2;justify-self:stretch}
+  #riskBadge{min-height:61px;padding:6px 10px;gap:9px}
+  #riskBadge svg{width:35px;height:35px;padding:7px;border-radius:8px}
+  #riskBadge::after{margin-inline:0 2px}
+  .riskCopy strong{font-size:19px}
+  .riskCopy small{font-size:14px}
+}
+#riskBadge .riskCopy{flex:1 1 auto;white-space:normal}
