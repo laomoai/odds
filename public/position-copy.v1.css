@@ -1,0 +1,10 @@
+#positionQuickCopy[hidden]{display:none!important}
+#positionQuickCopy,.positionCopyPair{display:inline-flex;gap:4px;align-items:center}
+#positionQuickCopy{flex-wrap:wrap;min-width:0}
+#chartsView .chartActions{position:relative;flex-wrap:wrap}
+#chartsView .chartActions .positionCopyButton{gap:4px;white-space:nowrap;font-size:11px;padding-inline:6px}
+.positionCopyQty{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:760}
+#positionCopyToast:empty{display:none}
+#positionCopyToast{position:absolute;z-index:12;right:0;top:calc(100% + 5px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px #0002;padding:5px 8px;white-space:nowrap;font-size:12px;pointer-events:none}
+#positionCopyToast[data-kind=success]{color:var(--green)}
+@media(max-width:600px){#positionQuickCopy{flex-basis:100%;justify-content:flex-end}#chartsView .chartActions .positionCopyButton{min-height:28px}}

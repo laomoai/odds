@@ -1,0 +1,15 @@
+#connectionDetail[hidden],#quoteDiagList[hidden]{display:none!important}
+#connectionDetail{left:0;top:calc(100% + 7px);width:min(390px,calc(100vw - 26px));max-height:min(440px,calc(100dvh - 80px));overflow:auto;overscroll-behavior:contain;white-space:normal;padding:11px 12px;border-radius:12px;box-shadow:0 9px 33px #0a183944;color:var(--ink)}
+.quoteDiagTop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.quoteDiagTop strong{font-size:14px}
+#quoteDiagSummary{margin:3px 0 0;color:var(--muted);font-size:11px}
+#quoteDiagRetry{border:1px solid var(--line);border-radius:6px;background:var(--ui-wash);color:var(--accent);font-size:11px;min-height:29px;padding:3px 7px;white-space:nowrap}
+#quoteDiagRetry:disabled{opacity:.55;cursor:default}
+#quoteDiagList{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:6px}
+.quoteDiagIssue{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--ui-well);margin:0}
+.quoteDiagIssueHead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px}
+.quoteDiagIssueHead strong{font-size:12px}
+.quoteDiagReason{color:var(--late);font-size:11px;font-weight:690}
+.quoteDiagIssue p,#quoteDiagHelp{margin:3px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+#quoteDiagHelp{margin-top:8px}
+.quoteDiagLink{color:var(--accent);font-size:11px;display:inline-block;margin-top:3px}

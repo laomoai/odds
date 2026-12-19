@@ -1,0 +1,120 @@
+
+/* One design system across the board, preferences, wallet and review. */
+[hidden]#walletAccount,[hidden]#walletPicker,[hidden]#walletActions,[hidden]#walletNoProvider,#walletDialog [hidden],#reviewPage [hidden]{display:none!important}
+#marketDesk #board{padding-bottom:8px}#marketDesk #oddsView{padding-bottom:8px}
+#settings,#walletDialog{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:17px;padding:21px;max-height:calc(100dvh - 40px);width:min(calc(100% - 28px),500px);box-shadow:0 28px 80px #020b2855}
+#settings{width:min(calc(100% - 28px),630px)}#settings::backdrop,#walletDialog::backdrop{background:#101c396b}
+.dialogEyebrow{margin:0 0 4px;color:var(--accent);font-size:10px;font-weight:750;letter-spacing:.08em}
+#settings .dialogHead h2,#walletDialog .dialogHead h2{font-size:22px;letter-spacing:-.025em;margin:0}
+#walletDialog .dialogHead{margin:0 0 11px;align-items:flex-start}
+#walletDialog .dialogHead button,#settings .dialogHead button{min-height:32px;border:1px solid var(--line);color:var(--ink);background:var(--ui-well);border-radius:7px}
+#walletDialog .dialogHead button{width:32px;padding:0;font-size:20px;line-height:1}
+.settingsBlock{margin-top:15px;padding:13px;border:1px solid var(--line);background:var(--ui-well);border-radius:11px}
+.settingsBlock h3{margin:0 0 3px;font-size:14px}.settingsBlock .settingsHelp{margin:0 0 11px}
+#settings .choices{border-color:var(--line);background:var(--card);border-radius:8px}#settings .choice{color:var(--ink)}
+.walletIntro{font-size:13px;color:var(--muted);margin:0 0 12px}
+#walletOptions{display:grid;gap:7px}
+#walletOptions .walletProviderRow{display:flex;align-items:center;gap:11px;min-height:54px;width:100%;border-radius:10px;padding:8px 11px;color:var(--ink);background:var(--ui-well);border-color:var(--line);text-align:left}
+#walletOptions .walletProviderRow:hover{border-color:var(--accent);background:var(--ui-wash)}
+.walletProviderIcon{width:30px;height:30px;border-radius:8px;object-fit:contain;flex:none}
+.walletProviderFallback{display:grid;place-items:center;color:var(--accent);background:var(--ui-wash);font-size:18px}
+.walletProviderName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.walletProviderEnd{font-size:21px;color:var(--muted);line-height:1}
+#walletNoProvider{border:1px dashed var(--line);border-radius:10px;padding:17px;background:var(--ui-well);color:var(--ink);font-size:13px}
+#walletNoProvider small{display:block;color:var(--muted);margin-top:4px}
+#walletAccount{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--ui-well)}
+#walletConnectionStatus{font-size:13px;color:var(--accent)}
+#walletAccount dl{margin:9px 0 0;font-size:12px}
+#walletAccount dl div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+#walletAccount dt{color:var(--muted)}#walletAccount dd{font-weight:720;margin:0;font-variant-numeric:tabular-nums}
+#walletDialogStatus{color:var(--muted);font-size:12px;margin:9px 0}
+#walletDialogStatus:empty{display:none}#walletDialogStatus[data-state=error]{color:var(--red)}
+#walletActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#walletActions button,.rvAccount button,.rvNext button,.rvEmpty button,#reviewRefresh{min-height:32px;font-size:12px;color:var(--accent);border:1px solid var(--line);background:var(--ui-wash);border-radius:7px;padding:4px 9px;font-weight:690}
+#walletActions button:hover,.rvAccount button:hover,.rvNext button:hover,.rvEmpty button:hover,#reviewRefresh:hover{border-color:var(--accent)}
+#walletActions #walletDisconnect{color:var(--red);background:var(--ui-well);margin-left:auto}
+.walletSafe{color:var(--muted);font-size:11px;border-top:1px solid var(--line);margin-top:15px;padding-top:10px}
+#reviewPage.reviewPane{max-width:none;margin:16px auto 0;color:var(--ink)}
+#reviewPage .rvTop{align-items:center;margin:0 0 13px;gap:12px}
+#reviewPage .rvTop .kicker{display:block;color:var(--accent);font-weight:750;letter-spacing:.09em;font-size:10px;margin:0 0 3px}
+#reviewPage .rvTop h2{margin:0;font-size:clamp(26px,2.5vw,36px);line-height:1.13;letter-spacing:-.045em}
+.rvIntro{color:var(--muted);margin-top:5px!important;font-size:13px}.rvAccount{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;white-space:nowrap}
+.rvControls{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--ui-shadow);padding:0 11px 9px;margin-bottom:9px}
+#reviewPage .rvTools{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:0 0 8px;flex-wrap:nowrap;overflow:auto;padding:0 2px}
+#reviewPage .rvTools button{padding:9px 2px;min-height:36px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font-size:13px;white-space:nowrap;font-weight:700}
+#reviewPage .rvTools button[aria-pressed=true]{color:var(--accent);border-color:var(--ui-primary)}
+.rvFilterRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rvFilterRow .rvDates{background:var(--ui-well);padding:3px;border:1px solid var(--line);border-radius:8px;gap:2px}
+#reviewPage .rvChips button{padding:4px 8px;min-height:27px;border-radius:5px;color:var(--muted);font-size:11px;white-space:nowrap;background:transparent;border:1px solid transparent}
+#reviewPage .rvChips button[aria-pressed=true]{background:var(--ui-wash);color:var(--accent);border-color:var(--line);font-weight:740}
+#reviewPage #reviewFilter{display:flex;align-items:center;gap:5px;margin:0}
+#reviewFilter :is(select,input){margin:0;background:var(--ui-well);border:1px solid var(--line);color:var(--ink);border-radius:7px;font-size:12px;padding:5px 7px;height:32px;max-width:100%}
+#reviewFilter input{width:min(176px,45vw)}
+#reviewRefresh{margin-left:auto}
+#reviewPage .rvStatus{margin:0 1px 9px!important;font-size:11px;color:var(--muted)}
+#reviewPage .rvStatus[data-state=notice]{padding:7px 9px;border-radius:7px;background:color-mix(in srgb,var(--late) 10%,var(--card));color:var(--late)}
+.rvKpis{gap:10px;margin-bottom:12px}
+.rvKpis article{min-width:0;display:grid;gap:3px;padding:12px 13px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--ui-shadow)}
+.rvKpis article.rvPrimary{border-top:3px solid var(--ui-primary);padding-top:10px}
+#reviewPage .rvKpis strong{font-size:clamp(20px,2.4vw,31px);line-height:1.2;font-weight:770;letter-spacing:-.05em;white-space:nowrap}
+#reviewPage .rvKpis small{font-size:11px}.rvUp{color:var(--green)}.rvDown{color:var(--red)}
+#reviewPage .rvPanel{box-shadow:var(--ui-shadow)}
+#reviewPage .rvHead{padding:10px 13px;min-height:47px;gap:8px}
+#reviewPage .rvHead h3{font-size:14px;line-height:1.2}
+#reviewPage .rvHead small{font-size:11px;margin-top:3px}
+.rvOverviewGrid{display:grid;grid-template-columns:minmax(0,2.55fr) minmax(225px,1fr);gap:11px}
+.rvOverviewSide{min-width:0}
+.rvPill{font-size:10px;font-weight:700;color:var(--muted);padding:3px 5px;background:var(--ui-well);border:1px solid var(--line);border-radius:5px;white-space:nowrap}
+#reviewPage .rvCurve{min-height:165px;max-height:322px;margin:2px 10px 0;width:calc(100% - 20px)}
+.rvCurve text{fill:var(--muted);font-size:11px}.rvGridLine{stroke:var(--line);stroke-width:.7;fill:none}.rvZero{stroke:var(--muted);stroke-width:.8;stroke-dasharray:4 4;fill:none}.rvCurveLine{stroke:var(--ui-primary);fill:none;stroke-width:2.6;stroke-linejoin:round}.rvCurveEnd{fill:var(--ui-primary);stroke:var(--card);stroke-width:1.25}
+.rvCurveFacts{display:flex;gap:10px;flex-wrap:wrap;padding:0 13px;margin-top:3px;color:var(--muted);font-size:11px}
+.rvCurveFacts span{background:var(--ui-well);border-radius:6px;padding:4px 6px}
+.rvCurveFacts b{color:var(--ink)}.rvChartEmpty{padding:48px 13px;color:var(--muted);font-size:13px}
+#reviewPage .rvCompare{grid-template-columns:minmax(66px,110px) minmax(0,1fr) minmax(56px,75px);font-size:12px;padding:6px 10px;background:transparent;color:var(--ink)}
+#reviewPage .rvCompare:hover:not(:disabled){background:var(--ui-well)}
+.rvCoverage progress{display:block;width:calc(100% - 26px);height:8px;accent-color:var(--ui-primary);margin:0 13px}
+.rvNext{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin-bottom:12px}
+.rvSectionTools{display:flex;align-items:center;gap:8px 13px;flex-wrap:wrap;justify-content:space-between;margin:12px 0}
+.rvSectionTools h3{font-size:16px}.rvSectionTools p{font-size:11px;color:var(--muted);margin-top:2px!important}
+.rvSectionTools .rvChips{background:var(--card);border:1px solid var(--line);padding:3px;gap:3px;border-radius:7px}
+.rvTimingGrid,.rvExitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rvExitGrid{grid-template-columns:minmax(0,2fr) minmax(250px,1fr)}
+.rvTimingGrid .rvPanel{margin:0}
+.tGridSplit{grid-template-columns:52px repeat(5,minmax(0,1fr));min-width:330px;--plot:152px}
+.tGridSplit .tGuide{left:58px}.tGridSplit .tSolo{grid-template-columns:1fr}
+.tGridSplit .tSolo i{left:34%;right:34%}
+.rvAnalysisNote{padding-left:2px;margin-bottom:6px!important}
+.rvHeat.rvHeatV3{grid-template-columns:minmax(78px,1fr) repeat(5,minmax(74px,1fr));min-width:480px}
+.exitResult{display:grid;grid-template-columns:minmax(113px,1.08fr) minmax(0,2fr) minmax(66px,.45fr);align-items:center;gap:7px;padding:8px 12px;border-top:1px solid var(--line);font-size:12px}
+.exitResult small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.exitResult>strong{text-align:right;white-space:nowrap}
+.exitTrack{height:7px;background:var(--ui-well);border-radius:6px;overflow:hidden}
+.exitTrack i{display:block;width:var(--h);height:100%;background:var(--ui-primary);border-radius:6px}
+.rvExplanation p{padding:0 13px 12px;color:var(--muted);font-size:12px}
+.rvLedgerHead{display:flex;justify-content:space-between;padding:6px 13px;background:var(--ui-well);font-size:11px;color:var(--muted);border-block:1px solid var(--line)}
+#reviewPage .rvLedger .rvMarket summary{padding:9px 13px;gap:10px}
+#reviewPage .rvMarket summary strong{font-size:13px}
+#reviewPage .rvMarket summary small{font-size:10px}
+#reviewPage .rvLedger .rvMarket:last-child{border-radius:0 0 11px 11px}
+#reviewPage .rvEmpty{text-align:center;padding:37px 14px;display:grid;justify-items:center;gap:8px}
+#reviewPage .rvEmpty p{margin:0}.rvEmptyIcon{display:grid;place-items:center;border-radius:10px;width:41px;height:41px;background:var(--ui-wash);color:var(--accent);font-size:24px}
+@media(max-width:780px){.rvOverviewGrid,.rvExitGrid,.rvTimingGrid{grid-template-columns:minmax(0,1fr)}.rvOverviewSide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(max-width:600px){
+ #reviewPage.reviewPane{margin-top:10px}#reviewPage .rvTop{gap:7px;margin-bottom:9px}.rvIntro{font-size:11px}
+ #reviewPage .rvTools{gap:13px}#reviewPage .rvTools button{font-size:12px}
+ .rvKpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.rvKpis article{padding:8px}
+ .rvKpis article.rvPrimary{padding-top:6px}.rvOverviewSide{display:block}.rvFilterRow{gap:5px}#reviewRefresh{margin-left:0}
+ #reviewPage .rvCurve{min-height:130px;max-height:none}.exitResult{padding:7px 7px;grid-template-columns:minmax(110px,1fr) minmax(0,1fr) 67px}
+ #walletDialog,#settings{padding:15px}
+}
+
+@media(max-width:600px){
+ #reviewPage .rvFilterRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ #reviewPage .rvDates{grid-column:1/-1;justify-content:space-between}
+ #reviewPage #reviewFilter{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:4px;min-width:0}
+ #reviewFilter label{display:block;min-width:0;margin:0}
+ #reviewFilter :is(select,input){width:100%;min-width:0;font-size:10px;padding-inline:4px}
+ #reviewPage #reviewRefresh{font-size:10px;padding-inline:5px}
+ #reviewPage .rvCurve text{font-size:17px}
+ #reviewPage .rvCurve .rvXMinor{display:none}
+}

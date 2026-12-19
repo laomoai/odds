@@ -1,0 +1,28 @@
+@media(min-width:681px){
+ main:has(>#marketDesk:not([hidden])){--odds-sidebar:clamp(258px,23vw,324px);--odds-desk-gap:14px}
+ main #marketDesk{grid-template-columns:var(--odds-sidebar) minmax(0,1fr);gap:var(--odds-desk-gap)}
+ main #oddsStatusStrip{grid-template-columns:var(--odds-sidebar) minmax(0,1fr) minmax(142px,16%);gap:var(--odds-desk-gap)}
+}
+@media (min-width:681px) and (max-width:960px){
+ main:has(>#marketDesk:not([hidden])){--odds-sidebar:235px;--odds-desk-gap:9px}
+}
+#oddsStatusStrip #riskBadge{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding-block:9px}
+#oddsStatusStrip #riskBadge>svg{display:block;width:44px;height:44px;border-radius:12px;color:var(--risk-fg,var(--accent));background:var(--risk-bg,var(--ui-wash));stroke-width:1.75}
+#oddsStatusStrip #riskBadge[data-grade=light] #riskIconPath{fill:color-mix(in srgb,currentColor 24%,transparent)}
+#oddsStatusStrip #riskBadge .riskCopy{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"action action" "label value" "history history";align-items:baseline;gap:2px 6px}
+#oddsStatusStrip #riskAction{grid-area:action;font-size:clamp(15px,1.23vw,20px);line-height:1.18;font-weight:820;padding:0;background:none}
+#oddsStatusStrip #riskBadge:not([data-grade=plain]) #riskAction{background:none;color:var(--risk-fg)}
+#riskAmplitudeLabel{grid-area:label;white-space:normal}
+#riskAmplitudeValue{grid-area:value;font-size:15px;line-height:1.1;letter-spacing:0}
+#oddsStatusStrip #riskReasons{grid-area:history;font-size:11px}
+#oddsStatusStrip #riskHeader{justify-self:stretch}
+@media(max-width:680px){
+ #oddsStatusStrip #riskBadge{gap:6px;padding-inline:7px}
+ #oddsStatusStrip #riskBadge>svg{width:31px;height:31px;padding:5px}
+ #oddsStatusStrip #riskBadge .riskCopy{column-gap:4px}
+ #oddsStatusStrip #riskAction{font-size:14px}
+ #riskAmplitudeValue{font-size:12px}
+ #riskAmplitudeLabel,#oddsStatusStrip #riskReasons{font-size:10px}
+}
+#oddsStatusStrip #roundRefStatus{font-size:11px;color:var(--muted);margin:0}
+#oddsStatusStrip #roundComparison #roundDelta{font-size:clamp(18px,2vw,28px);white-space:nowrap}

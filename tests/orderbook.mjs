@@ -32,7 +32,7 @@ assert.deepEqual(first.sides.up.bids,[[.86,10],[.85,2]]);
 assert.deepEqual(first.sides.up.asks,[[.87,1],[.88,15]]);
 assert.equal(first.sides.down,null);assert.equal(first.fee,.05);
 assert.equal((await req()).status,200);assert.equal(orderbookCalls,1);
-assert.equal((await req('OTHER')).status,400);assert.equal((await req('BTC','4h')).status,400);
+assert.equal((await req('OTHER')).status,400);assert.equal((await req('BTC','7h')).status,400);
 assert.equal((await req('BTC','15m','POST')).status,404);
 now+=2000;caseType='rate';assert.equal((await req()).status,429);
 caseType='roll';assert.equal((await req()).status,503);

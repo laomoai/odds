@@ -1,0 +1,6 @@
+#marketDesk .cardSpread{color:var(--muted);font-size:.81rem;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2;margin-right:2px;text-align:right}
+#marketDesk .cardSpread[data-sign=up]{color:var(--green)}
+#marketDesk .cardSpread[data-sign=down]{color:var(--red)}
+#marketDesk .cardHead:has(.cardSpread) .eventLink{flex-basis:21px;width:21px}
+#marketDesk .cardHead:has(.cardSpread) .coinText{min-width:0;overflow:hidden}
+#marketDesk .cardHead:has(.cardSpread) .coinText h2{flex-shrink:0}

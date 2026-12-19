@@ -1,0 +1,5 @@
+.cardClock{--count:#c0a365;--track:color-mix(in srgb,var(--ink) 13%,transparent);display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap;min-width:0;height:16px;margin:0 0 4px;font-size:10px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.cardClockEnd{overflow:hidden;text-overflow:ellipsis;margin-right:auto}.cardClockSeconds{flex:none;min-width:4ch;color:var(--ink);font-weight:650}.cardClock.ending .cardClockSeconds{color:var(--count)}.cardClock.ending{--count:#ff9971}
+.cardClockBar{appearance:none;display:block;flex:0 1 54px;width:54px;min-width:26px;height:4px;max-height:4px;border:0;border-radius:9px;background:var(--track);accent-color:var(--count)}
+.cardClockBar::-webkit-progress-bar{background:var(--track);border-radius:9px}.cardClockBar::-webkit-progress-value{background:var(--count);border-radius:9px}.cardClockBar::-moz-progress-bar{background:var(--count);border-radius:9px}
+[data-theme=light] .cardClock{--count:#3157f4}[data-theme=light] .cardClock.ending{--count:#ad2439}

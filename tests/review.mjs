@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {joinReview} from '../review-history.mjs';
+import worker from '../worker.mjs';
+const base=1797237900, now=(base+3600)*1000;
+const ids=['a','b','c','d'].map(k=>'0x'+k.repeat(64));
+const slug=k=>'btc-updown-15m-'+(base+k*900);
+const pos=(k,side,pnl)=>({condition_id:ids[k],slug:slug(k),event_slug:slug(k),token_id:side==='Up'?'1':'2',outcome:side,status:'CLOSED',realized_pnl:pnl,current_size:0});
+const trade=(k,side,dt)=>({type:'TRADE',slug:slug(k),event_slug:slug(k),condition_id:ids[k],timestamp:base+k*900+dt,side,size:2,price:.4});
+const p=[pos(0,'Up',1.25),pos(0,'Down',-.5),pos(1,'Up',-.5),pos(2,'Up',.1),pos(3,'Up',.1)];
+const t=[trade(0,'BUY',-30),trade(0,'SELL',540),trade(0,'SELL',590),trade(1,'BUY',10),trade(2,'BUY',10),trade(2,'SELL',902),{...trade(3,'BUY',0),condition_id:ids[2]}];
+const r=joinReview(p,t,now,14);
+assert.deepEqual(r.rounds.map(x=>[x.pnl,x.exitKind]),[[.75,'sell'],[-.5,'settlement'],[.1,'post'],[.1,'unknown']]);
+assert.equal(r.rounds[0].entry,(base-30)*1000);
+assert.equal(r.rounds[0].exit,(base+540)*1000);
+assert.equal(joinReview(p,[],now,14).rounds.filter(x=>x.entry!==null).length,0);
+assert.equal((await worker.fetch(new Request('https://odds.test/api/review'),{})).status,405);
+assert.equal((await worker.fetch(new Request('https://odds.test/api/review',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://other.test'},body:'{}'}),{})).status,403);
+assert.equal((await worker.fetch(new Request('https://odds.test/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({wallet:'0x'+'a'.repeat(40),days:90})}),{})).status,400);

@@ -1,0 +1,49 @@
+#roundComparison{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:.74rem;font-variant-numeric:tabular-nums}
+#roundComparison[hidden],#roundRefStatus[hidden]{display:none!important}
+#roundDelta{font-size:1rem;font-weight:850;color:var(--ink)}
+#roundDelta[data-sign=up]{color:#6bebbd}
+#roundDelta[data-sign=down]{color:#ff9b9d}
+[data-theme=light] #roundDelta[data-sign=up]{color:#126245}
+[data-theme=light] #roundDelta[data-sign=down]{color:#a12b3e}
+#roundRefStatus{font-size:.65rem;color:var(--muted)}
+#roundComparison[data-ref-state=held] #roundDelta{opacity:.78}
+main:has(>#marketDesk:not([hidden])){height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);padding-block-end:8px;overflow:clip}
+#marketDesk{min-height:0;align-items:stretch}
+#oddsView{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#chartsView,.chartWorkspace,.chartColumn{min-height:0;min-width:0}
+#chartsView,.marketDesk .chartWorkspace,.chartColumn{display:flex;flex-direction:column}
+.chartWorkspace,.chartColumn,#chartStack{flex:1 1 0}
+.marketDesk .chartWorkspace{align-items:stretch}
+.marketDesk .chartColumn{width:100%;align-self:stretch}
+.chartToolbar,.chartCredit{flex:none}
+#chartStack{min-height:0;grid-template-rows:repeat(2,minmax(0,1fr))}
+#chartStack .dualChart{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+#chartStack .dualHolder{height:auto;min-height:0}
+.chartCredit{margin:3px 0 0;font-size:.62rem;line-height:1.2}
+@media(max-width:1050px){.chartTitleBlock{gap:2px 7px}#roundDelta{font-size:.89rem}}
+@media(max-width:620px){
+ #marketDesk{grid-template-rows:auto minmax(0,1fr);gap:5px}
+ #oddsView{overflow-y:hidden}#oddsView .deskTitle{min-height:18px;margin:0 0 2px}#oddsView .bar{margin-bottom:3px}#oddsView :is(.quoteGuide,footer){display:none}
+ #oddsView #board{padding-bottom:3px}#chartStack{gap:5px}
+ .chartToolbar{margin-bottom:4px;gap:4px}.chartTimeStatus{min-height:16px;padding:2px 5px;line-height:1.2;font-size:.62rem}
+ #roundComparison{padding:1px 4px}#chartRoundTime{font-size:10px}
+}
+@media(max-width:620px) and (max-height:680px){
+ main:has(>#marketDesk:not([hidden])){padding-block-start:4px;padding-block-end:3px}
+ #oddsView .deskTitle,.chartCredit{display:none}
+ .marketDesk #board .card{padding-block:4px}.marketDesk .pair{--quote-size:1.2rem}
+ #chartStack .dualChartHead{min-height:0;padding-block:2px}
+}
+@media(max-width:620px) and (max-height:720px){
+ .siteHeader .brandCopy :is(.kicker,.sub){display:none}
+ #riskBadge{min-height:36px;padding:3px 7px;gap:5px}
+ #riskBadge svg{width:25px;height:25px;padding:4px}
+ #riskBadge .riskCopy strong{font-size:14px}
+ #riskBadge .riskCopy small{font-size:10px}
+ #chartStack .dualChartHead{display:flex;gap:4px;padding:2px 4px;min-height:28px}
+ #chartStack .dualTitle{flex:none;font-size:.65rem}
+ #chartStack .dualStats{display:none}
+ #chartStack .periodButtons{margin-left:auto;gap:2px}
+ #chartStack :is(.periodButtons,.zoomButtons) button{padding:2px 3px;min-width:19px;min-height:22px;font-size:.6rem}
+ #chartStack .zoomButtons{gap:2px;margin-left:0}
+}

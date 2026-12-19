@@ -36,6 +36,15 @@ try{
      assert.ok(req.params[0].data.endsWith(next?hex(333)+hex(444):hex(111)+hex(222)));
      return response('0x'+hex(32)+hex(2)+hex(mode==='empty'?0:next?4500000:200000000)+hex(0));
    }
+   if(url.hostname==='data-api.polymarket.com'){
+     if(url.pathname==='/v2/status')return Response.json({data:{computed_at:new Date(clock).toISOString(),serving:{lag_seconds:2},ingestion:{min_synced_block:10,max_synced_block:12}}});
+     const next=clock>=end*1000, condition=next?id2:id;
+     assert.equal(url.searchParams.get('condition'),condition);
+     assert.equal(url.searchParams.get('user'),wallet);
+     const qty=next?4.5:200;
+     const fill=(id,side,size,price)=>({id,proxy_wallet:wallet,condition_id:condition,token_id:next?'333':'111',type:'TRADE',side,size,price,usdc_size:size*(price+(side==='BUY'?1:-1)*.05*price*(1-price)),timestamp:Math.floor((clock-12000)/1000)});
+     return Response.json({data:[fill('buy','BUY',qty+50,.4),fill('sell','SELL',50,.5)],pagination:{has_more:false,next_cursor:null}});
+   }
    if(url.hostname==='clob.polymarket.com'){
      books++;
      if(mode==='cross'){clock=end*1000;return Response.json([]);}
@@ -49,7 +58,7 @@ try{
  const valid=await fire();
  assert.equal(valid.status,200);assert.equal(valid.headers.get('Cache-Control'),'no-store');
  const body=await valid.json();assert.equal(body.positions.length,1);assert.equal(body.positions[0].size,200);
- assert.deepEqual(body.positions[0].bids,[[.75,200]]);assert.equal(body.positions[0].cost,null);
+ assert.deepEqual(body.positions[0].bids,[[.75,200]]);assert.deepEqual(body.positions[0].principal,{amount:78.625});
  assert.equal(body.positions[0].tick,.01);assert.equal(body.source,'polygon');
  assert.equal(body.fee,.05);assert.equal(body.condition,id);assert.ok(!JSON.stringify(body).includes(wallet));
  assert.equal(primary,1);assert.equal(backup,0);

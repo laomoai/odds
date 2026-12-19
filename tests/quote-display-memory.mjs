@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {rememberRoundSample as keep} from '../public/quote-display-memory.v1.mjs';
+const s=1000,e=1900,n=s*1000+3000;
+const first=keep(null,{at:n,value:1.58},s,e,n);
+assert.deepEqual(first,{at:n,value:1.58,start:s,end:e});
+assert.equal(keep(first,null,s,e,n+30000),first);
+assert.equal(keep(first,{at:n-1000,value:1.2},s,e,n+30000),first);
+assert.equal(keep(first,{at:n,value:0},s,e,n+4000),first);
+assert.equal(keep(first,{at:n+20000,value:9.99},s,e,n+4000),first);
+const next=keep(first,{at:n+1500,value:1.75},s,e,n+1600);
+assert.equal(next.value,1.75);
+assert.equal(keep(next,null,s,e,e*1000),null);
+assert.equal(keep(next,null,e,e+900,e*1000),null);
+assert.equal(keep(next,{at:n+1600,value:30},e,e+900,e*1000+10000),null);
+console.log('Retains only last validated same-round sample; stale out-of-order and prior round cannot repaint');

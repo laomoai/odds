@@ -1,0 +1,3 @@
+#marketDesk .cardSpread[data-delayed=true]{opacity:.73;text-decoration:underline dotted;text-underline-offset:3px}
+#marketDesk :is(.side strong,.cardDepthButton)[data-delayed=true]{opacity:.71}
+#oddsStatusStrip #roundComparison[data-delayed=true] #roundRefStatus{font-weight:650}
