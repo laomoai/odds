@@ -48,7 +48,7 @@ try{
    if(url.hostname==='clob.polymarket.com'){
      books++;
      if(mode==='cross'){clock=end*1000;return Response.json([]);}
-     return Response.json([{asset_id:clock>=end*1000?'333':'111',market:mode==='badbook'?'wrong':clock>=end*1000?id2:id,asks:[],bids:[{price:'.75',size:'200'}],tick_size:'.01',min_order_size:'5'}]);
+     return Response.json([{asset_id:clock>=end*1000?'333':'111',market:mode==='badbook'?'wrong':clock>=end*1000?id2:id,asks:[],bids:[{price:'.75',size:'200'}],tick_size:'.01',min_order_size:'5',neg_risk:false}]);
    }
    throw Error('Unexpected host '+url.hostname);
  };
@@ -59,15 +59,15 @@ try{
  assert.equal(valid.status,200);assert.equal(valid.headers.get('Cache-Control'),'no-store');
  const body=await valid.json();assert.equal(body.positions.length,1);assert.equal(body.positions[0].size,200);
  assert.deepEqual(body.positions[0].bids,[[.75,200]]);assert.deepEqual(body.positions[0].principal,{amount:78.625});
- assert.equal(body.positions[0].tick,.01);assert.equal(body.source,'polygon');
+ assert.equal(body.positions[0].asset,'111');assert.equal(body.positions[0].tick,.01);assert.equal(body.source,'polygon');
  assert.equal(body.fee,.05);assert.equal(body.condition,id);assert.ok(!JSON.stringify(body).includes(wallet));
  assert.equal(primary,1);assert.equal(backup,0);
  mode='fallback';assert.equal((await (await fire()).json()).positions[0].size,200);
  assert.equal(primary,2);assert.equal(backup,1);
  mode='empty';let prevBooks=books;assert.deepEqual((await (await fire()).json()).positions,[]);assert.equal(books,prevBooks);assert.equal(primary,2);
- mode='badbook';const bad=await(await fire()).json();assert.equal(bad.positions[0].size,200);assert.equal(bad.positions[0].tick,null);
+ mode='badbook';const bad=await(await fire()).json();assert.equal(bad.positions[0].size,200);assert.equal(bad.positions[0].tick,null);assert.equal(bad.positions[0].asset,null);
  mode='error';assert.equal((await fire()).status,503);
  mode='cross';clock=end*1000-500;const cross=await(await fire()).json();assert.equal(cross.ready,false);assert.deepEqual(cross.positions,[]);
- mode='normal';clock=end*1000+2000;const next=await(await fire()).json();assert.equal(next.condition,id2);assert.equal(next.positions[0].size,4.5);
+ mode='normal';clock=end*1000+2000;const next=await(await fire()).json();assert.equal(next.condition,id2);assert.equal(next.positions[0].asset,'333');assert.equal(next.positions[0].size,4.5);
 }finally{globalThis.fetch=orig;Date.now=oldNow}
 console.log('Recovery math, Polygon fallback, zero versus unavailable, book isolation, live round rollover and privacy passed.');

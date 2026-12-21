@@ -28,6 +28,7 @@ export function mountWalletConnect(dialog,shortcut){
  function cancel(){seq++;pending=null;ctrl?.abort();ctrl=null}
  function detach(){
   if(!current)return;const c=current;current=null;
+  document.dispatchEvent(new Event('odds-wallet-detached'));
   try{c.row.provider.removeListener?.('accountsChanged',c.onAccounts);c.row.provider.removeListener?.('disconnect',c.onDisconnect)}catch{}
  }
  function attach(row,signer){
@@ -190,5 +191,7 @@ export function mountWalletConnect(dialog,shortcut){
   }catch{}
  }
  setTimeout(restore,250);setTimeout(restore,1250);paint();
+ return ()=>state==='ready'&&current&&readLink()?.signer===current.signer
+   ? {provider:current.row.provider,owner:current.signer,wallet:readWallet()} : null;
 }
 

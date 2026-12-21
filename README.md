@@ -1,6 +1,6 @@
 # Odds · 涨跌看盘
 
-[打开 Odds](https://odds.laomo.app/) · Polymarket 涨跌市场的只读看盘与交易复盘工具。**看盘不需要钱包；查自己的持仓和历史时才需要连接。不会请求签名、私钥或下单权限。**
+[打开 Odds](https://odds.laomo.app/) · Polymarket 涨跌市场的看盘与交易复盘工具。**看盘不需要钱包；连接钱包仅查询持仓和历史。点击顶部 75% 挂卖后，签名确认会提交真实卖单。**
 
 ## 正式站
 
@@ -22,6 +22,25 @@
 - **进出场时机**：15M 按盘前及开场后的三段统计；其他可核实开收场的周期按相对时段单独比较。可切换场均盈亏、盈利率与场数，并查看明细。
 - **退出结果、成交明细**：按记录区分到期前卖出、到期结算、仍持仓和待核实等类别，不推断主观止盈或止损。可按时间和市场筛选，逐场展开实际成交。无需导入 CSV。
 
+## 实时持仓与 75% 一键挂卖
+
+[实盘基线、历史故障、回归检查及恢复方法](docs/recovery-baseline.md) · 2026-12-21 已由用户确认 BTC 1H 挂单成功。
+
+连接钱包后，先点击图表上方「实时持仓」签名认证，或首次挂卖时认证。浏览器直连 Polymarket [User Channel](https://docs.polymarket.com/api-reference/wss/user)。收到所选场次成交消息后先显示本笔匹配信息，立即刷新链上持仓及实际本金，余额未更新会短时补查。推送不会直接改可卖份数或发单。断线自动重连，保留前台每 18 秒定时查询，返回页面也会刷新。后台标签页可能被浏览器暂停。
+
+
+所有已支持的市场均可从上图工具栏点击 75% 挂卖。15M、1H 支持 BTC、ETH、SOL、XRP、HYPE、BNB、DOGE，4H、D 支持 BTC。按自选卡片的预测周期确定场次，切换 K 线粒度不会改变下单标的。50% 按钮与回本抽屉仍保留复制功能。按当前持仓的 75% 向下取至 0.01 份，按待回收本金、费率和最小价格档向上取限价。无法自动核实本金时先在抽屉核对手填金额。低于本场最小份数、最高价仍无法回收、已有卖单时停止。剩余持仓由用户管理。
+
+使用 Polygon 主网 Deposit Wallet。每页首次签 ClobAuth 读取现有 API 凭证，每笔单独签卖单。凭证只在当前页面内存中使用，关闭实时持仓、刷新、切换账号或链后清除，浏览器直接请求 Polymarket，无自动授权、创建密钥或后台代签。GTC 单可能立即成交、部分成交或不成交。官网查看订单和撤单。受理或结果未知后，本浏览器同钱包同场同方向锁定至换场，撤单后也不会自动重挂。跨设备无法互锁。
+
+### 挂卖接口与验收
+
+- 按 [Polymarket 接口更新](https://docs.polymarket.com/changelog/predictions) 和 [官方 SDK](https://github.com/Polymarket/ts-sdk/blob/main/packages/client/src/actions/account.ts) 同时传入本轮 condition ID（`market`）和方向对应的 V2 position ID（`asset_id`）。签名前和签名后均核实 `/data/orders` 及 `/data/wallet-open-orders`，覆盖同钱包其他签名者。不完整分页停止提交，两接口终页标记分别为 `LTE=`、空字符串。
+- `/balance-allowance` 查询使用 `CONDITIONAL-V2`、`token_id` 和签名类型 3。按百万分之一份比较 Exchange V3 授权量和应卖数量，不自动授权。签名使用 Polygon、Deposit Wallet、SELL、GTC。仅在确认响应成功且返回有效订单 ID 与已知状态时显示受理，未知结果不重发。
+- 隔离 Chrome 测试会校验查询参数、签名请求、请求头、订单体和响应处理，覆盖签名前后 HTTP 400、其他签名者挂单、授权不足、提交超时等情况。真实账户授权和真实撮合需要独立实盘确认。
+
+执行 `npm ci && npm run build` 从 sdk-entry.mjs 重建浏览器 SDK。运行 `node checks/recovery-browser.mjs` 使用独立 Chrome、模拟钱包及全量请求拦截验证。模拟通过不等于实盘验收。
+
 ## 本地运行
 
 前端是静态 HTML / CSS / JavaScript，服务端是 Cloudflare Worker。需要 Node.js 22+，行情查询需要访问公开数据接口，仓库测试使用模拟数据。
@@ -33,7 +52,7 @@ node --test tests/*.mjs
 npx wrangler@4.73.0 dev --local --port 8787
 ```
 
-打开 `http://127.0.0.1:8787`。`/recover.html` 可手动试算。仓库包含与 12 月 18 日已核对的正式版（Cloudflare 版本 `d89aeb94`）对应的应用源码，部署配置已去除生产账户及路由。
+打开 `http://127.0.0.1:8787`。`/recover.html` 可手动试算。本地开发版基于 12 月 18 日已核对的正式版（Cloudflare 版本 `d89aeb94`）对应的应用源码，部署配置已去除生产账户及路由。
 
 自行部署时，使用自己的 Cloudflare 账户。复制 `wrangler.toml` 为 `wrangler.production.toml`，修改 Worker 名称，并在 `[assets]` 前配置自己的域名。不要把私人账户配置或部署凭据提交到仓库。
 

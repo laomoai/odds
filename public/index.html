@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-probability-dial.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64"><link rel="icon" href="/odds-probability-dial.svg" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/chart-time.v1.css?etspread=1"><link rel="stylesheet" href="/watch-fit.v1.css?stretch=1"><link rel="stylesheet" href="/depth-card.v2.css"><link rel="stylesheet" href="/risk-header.v2.css"><link rel="stylesheet" href="/wallet-settings.v2.css"><link rel="stylesheet" href="/card-countdown.v1.css"><script type="module" src="/workspace-board.v37.mjs"></script><link rel="stylesheet" href="/review.v2.css"><link rel="stylesheet" href="/review-wallet.v1.css"><script type="module" src="/review.v7.mjs"></script><link rel="stylesheet" href="/odds-ui.v2.css"><link rel="stylesheet" href="/odds-site.v4.css"><link rel="stylesheet" href="/quote-status.v2.css"><link rel="stylesheet" href="/position-copy.v1.css"><link rel="stylesheet" href="/risk-card.v2.css"><link rel="stylesheet" href="/card-spread.v1.css"><link rel="stylesheet" href="/quote-display-v1.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-probability-dial.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64"><link rel="icon" href="/odds-probability-dial.svg" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/chart-time.v1.css?etspread=1"><link rel="stylesheet" href="/watch-fit.v1.css?stretch=1"><link rel="stylesheet" href="/depth-card.v2.css"><link rel="stylesheet" href="/risk-header.v2.css"><link rel="stylesheet" href="/wallet-settings.v2.css"><link rel="stylesheet" href="/card-countdown.v1.css"><script type="module" src="/workspace-board.v37.mjs?orders=4"></script><link rel="stylesheet" href="/review.v2.css"><link rel="stylesheet" href="/review-wallet.v1.css"><script type="module" src="/review.v7.mjs"></script><link rel="stylesheet" href="/odds-ui.v2.css"><link rel="stylesheet" href="/odds-site.v4.css"><link rel="stylesheet" href="/quote-status.v2.css"><link rel="stylesheet" href="/position-copy.v1.css?live=1"><link rel="stylesheet" href="/risk-card.v2.css"><link rel="stylesheet" href="/card-spread.v1.css"><link rel="stylesheet" href="/quote-display-v1.css"></head>
 <body><main>
 <header class="siteHeader">
   <div class="brandBlock">
@@ -51,11 +51,13 @@
   <div class="chartToolbar"><div class="chartTitleBlock"><h2 id="marketTitle">双周期 K 线</h2><span id="chartRoundTime" hidden></span></div><div class="chartActions">
     <button class="chartTool" id="chartEma" type="button" aria-pressed="false" aria-label="EMA20" title="同时显示上下图的 EMA20"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12s2-5 5-5 5 10 8 10 5-5 5-5"/></svg></button>
     <button class="chartTool" id="chartTarget" type="button" aria-pressed="false" aria-label="目标价" title="在上下图显示本场 Polymarket 目标价"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4m3 0h4m3 0h4"/></svg></button>
+    <button class="chartTool" type="button" id="positionLive" aria-pressed="false">实时持仓</button>
+    <span id="positionFill" role="status" hidden></span>
     <button class="chartTool" id="positionToggle" type="button" aria-expanded="false" aria-controls="positionDrawer" title="展开持仓与回本计算">
       <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 6V4h8v2M3 12h18m-11 0v2h4v-2"/></svg>
       <span id="positionSummary" aria-live="polite">持仓</span>
     </button>
-    <div id="positionQuickCopy" hidden aria-label="回本卖出限价快捷复制"></div><div id="positionCopyToast" role="status" aria-atomic="true"></div>
+    <div id="positionQuickCopy" hidden aria-label="回本限价复制与签名挂卖"></div><div id="positionCopyToast" role="status" aria-atomic="true"></div>
   </div></div>
   <div id="chartEmpty" class="empty" hidden>自选里还没有品种。通过顶部「管理自选」添加后，即可查看双周期 K 线。</div>
   <div id="chartWorkspace" class="chartWorkspace">
@@ -86,12 +88,12 @@
   <section class="settingsBlock" aria-labelledby="settingsFavoritesTitle"><h3 id="settingsFavoritesTitle">管理自选</h3><p class="settingsHelp">勾选品种和周期，自动保存在此浏览器。</p><div id="choices"></div></section>
 </dialog>
 <dialog id="walletDialog" aria-labelledby="walletDialogTitle">
- <div class="dialogHead walletTop"><div><p class="dialogEyebrow">Polymarket · 只读</p><h2 id="walletDialogTitle">连接钱包</h2></div><form method="dialog"><button aria-label="关闭钱包" type="submit">×</button></form></div>
+ <div class="dialogHead walletTop"><div><p class="dialogEyebrow">Polymarket · 浏览器钱包</p><h2 id="walletDialogTitle">连接钱包</h2></div><form method="dialog"><button aria-label="关闭钱包" type="submit">×</button></form></div>
  <div id="walletPicker"><p class="walletIntro">选择浏览器钱包，在钱包内批准连接。</p><div id="walletOptions" aria-label="已检测到的钱包"></div><div class="walletReconnect"><button id="walletReconnectConfirm" type="button" hidden>确认连接</button><button id="walletReconnectBack" type="button" hidden>取消</button></div><div id="walletNoProvider"><strong>未检测到钱包扩展</strong><small>请在已安装钱包扩展的浏览器，或钱包 App 的内置浏览器中打开。</small></div></div>
  <div id="walletAccount" hidden><strong id="walletConnectionStatus"></strong><dl><div><dt>钱包地址</dt><dd id="walletSigner"></dd></div><div><dt>Polymarket 交易地址</dt><dd id="walletTrading"></dd></div></dl></div>
  <p id="walletDialogStatus" role="status"></p>
  <div id="walletActions" hidden><button id="walletCopy" type="button">复制交易地址</button><button id="walletRetry" type="button" hidden>重新识别</button><button id="walletChoose" type="button">切换钱包</button><button id="walletDisconnect" type="button">断开连接</button></div>
- <div class="walletSafe">只读取公开账户和成交。不会请求签名、私钥或下单权限。</div>
+ <div class="walletSafe">连接只查询公开数据。开启实时持仓或首次挂卖需签名认证，凭证只在本页内存中复用。每笔卖单需单独签名，关闭实时持仓可清除凭证。</div>
 </dialog>
 <dialog id="riskDialog" aria-labelledby="riskTitle">
   <div class="dialogHead"><div><h2 id="riskTitle">看盘风险提醒</h2><p>仅提示，不下单、不拦单。</p></div><form method="dialog"><button type="submit">关闭</button></form></div>

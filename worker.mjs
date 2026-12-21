@@ -37,7 +37,7 @@ export function market(e,slug,start,end,{verifyTrade=true}={}){
   const reference=referenceSource&&Number.isFinite(target)&&target>0?{source:ref,target}:null;
   const f=m.feeSchedule,fee=m.feesEnabled===false?0:
     m.feesEnabled===true&&f?.exponent===1&&Number.isFinite(f.rate)&&f.rate>=0&&f.rate<=1?f.rate:null;
-  return {slug,id:m.conditionId,up:ids[outcomes.indexOf('up')],down:ids[outcomes.indexOf('down')],fee,reference,referenceSource,ledger:ledger(m,[ids[outcomes.indexOf('up')],ids[outcomes.indexOf('down')]])};
+  return {slug,version:m.version,id:m.conditionId,up:ids[outcomes.indexOf('up')],down:ids[outcomes.indexOf('down')],fee,reference,referenceSource,ledger:ledger(m,[ids[outcomes.indexOf('up')],ids[outcomes.indexOf('down')]])};
 }
 export function payout(book,fee){
   if(!Array.isArray(book?.asks)||!Number.isFinite(fee))return null;
@@ -315,7 +315,7 @@ async function recovery(req, url, history=false) {
   const positions=pos.map(p=>{
     const b=book?.rows?.find(x=>x.asset_id===m[p.side]&&x.market===m.id&&Array.isArray(x.bids)&&Array.isArray(x.asks));
     const tick=Number(b?.tick_size), minimum=Number(b?.min_order_size);
-    return {...p,principal:principal[p.side]??{amount:null,reason:'records'},tick:Number.isFinite(tick)&&tick>0&&tick<.5?tick:null,minOrder:Number.isFinite(minimum)&&minimum>0?minimum:null,bids:b?b.bids.map(x=>[Number(x.price),Number(x.size)]):null};
+    return {...p,asset:m.version==="v2"&&b?.neg_risk===false?m[p.side]:null,principal:principal[p.side]??{amount:null,reason:'records'},tick:Number.isFinite(tick)&&tick>0&&tick<.5?tick:null,minOrder:Number.isFinite(minimum)&&minimum>0?minimum:null,bids:b?b.bids.map(x=>[Number(x.price),Number(x.size)]):null};
   });
   return json({symbol,start,end,eventSlug:m.slug,condition:m.id,fee:m.fee,positions,source:'polygon',balanceAt:onchain.queriedAt,at:now,status:positions.length?'':'该地址本轮没有可见持仓'});
 }

@@ -1,7 +1,10 @@
+import {fillRefresh} from './position-stream.v1.mjs';
 import {readWallet,openWalletSettings,watchWallet} from './wallet-settings.v2.mjs';
 import {limitQuote,valueAtBid} from './workspace-math.v2.mjs';
 import {netPerShare} from './recover-calc.mjs';
 
+// Apply the display threshold per outcome before rounding. Keep API balances intact.
+const minimumDisplayedShares=0.01;
 const presetKey='odds-recovery-principal-preset-v1';
 const principalValue=s=>/^\d{1,9}(?:\.\d{1,2})?$/.test(s)&&Number(s)>0?String(Number(s)):'';
 const missingPrincipal={pending:'正在同步实际成交，不需要先填。',legacy:'持仓接口版本未同步，请刷新页面。',rate:'成交记录暂时限流，可先手填。',sync:'成交记录还没同步，可先手填。',balance:'成交记录与链上份数尚未对齐，可先手填。',complex:'本场有转入、拆分或合并等记录，无法自动核对净投入。',fee:'费率暂未核实，可先手填本金。',scope:'本场成交记录未核实，可先手填。',records:'成交记录暂不完整，可先手填。'};
@@ -52,7 +55,9 @@ export function mountPositionDesk(root,onSummary=()=>{}){
         const r=limitQuote({held:p.size,ratio:percent/100,goal,tick:p.tick,minOrder:p.minOrder,fee:data.fee});
         return r&&!r.error?{percent,cents:Number((r.price*100).toFixed(6)),shares:r.shares}:{percent,error:r?.error||'暂无法计算限价。'};
       });
-      return {...p,valuation:valuationLabel(p),recovery};
+      return {...p,valuation:valuationLabel(p),recovery,
+        trade:{wallet:addr,symbol:data.symbol,period:selection.p,condition:data.condition,end:data.end,
+          side:p.side,asset:p.asset,size:p.size,tick:p.tick,minOrder:p.minOrder,fee:data.fee,goal,manual:auto===null}};
     }),Math.min(last+24000,data.end*1000));
   }
   function savePreset(value){
@@ -71,7 +76,10 @@ export function mountPositionDesk(root,onSummary=()=>{}){
     savePreset(val);
   };
   function say(s){if(msg.textContent!==s)msg.textContent=s;}
+  const stream=fillRefresh(document.getElementById('positionFill'),
+    ()=>({addr,key,selection,data,quote,busy:!!task}),()=>load(true));
   function reset(){
+    stream.clear();
     task?.abort();task=null;clearTimeout(nextRetry);nextRetry=null;retryCount=0;principalRetry=0;last=0;data=null;views.clear();cards.replaceChildren();
   }
   watchWallet(()=>{
@@ -159,10 +167,10 @@ export function mountPositionDesk(root,onSummary=()=>{}){
     for(const [k,v] of views)if(!keep.has(k)){v.card.remove();views.delete(k);}
   }
   function rereadMessage(active){return Date.now()<active.startedAt+12000?'正在同步当前场次…':'链上持仓暂不可用，稍后重试';}
-  async function load(){
+  async function load(fromFill=false){
     if(!selection){say('选择左侧赔率卡片。');onSummary('idle');return;}
     if(!addr){say('连接钱包后自动显示本场持仓。');onSummary('idle');return;}
-    if(document.hidden||task)return;
+    if((document.hidden&&fromFill!==true)||task)return;
     const active=selection, controller=new AbortController();task=controller;
     if(!data&&!retryCount){say('读取本场链上持仓…');onSummary('loading');}
     try{
@@ -170,13 +178,14 @@ export function mountPositionDesk(root,onSummary=()=>{}){
       const x=await r.json();
       if(controller.signal.aborted)return;
       if(!r.ok||x.symbol!==active.s||x.end!==active.end||!Array.isArray(x.positions)||x.ready===false||!x.condition)throw Error('Unavailable');
-      last=Date.now();data=x;retryCount=0;clearTimeout(nextRetry);nextRetry=null;
-      say(x.positions.length?'链上份数未扣挂单；请在官方盘口核对可卖份数':'本场暂无持仓');
-      const retry=x.positions.some(retryablePrincipal);
+      const visible=x.positions.filter(p=>p.size>=minimumDisplayedShares);
+      last=Date.now();data={...x,positions:visible};retryCount=0;clearTimeout(nextRetry);nextRetry=null;
+      say(visible.length?'链上份数未扣挂单；请在官方盘口核对可卖份数':'本场暂无持仓');
+      const retry=visible.some(retryablePrincipal);
       if(!retry)principalRetry=0;
       if(retry&&principalRetry<2&&Date.now()+6500<x.end*1000){
         principalRetry++;
-        data={...x,positions:x.positions.map(p=>retryablePrincipal(p)?{...p,principal:{amount:null,reason:'pending'}}:p)};
+        data={...x,positions:visible.map(p=>retryablePrincipal(p)?{...p,principal:{amount:null,reason:'pending'}}:p)};
         nextRetry=setTimeout(load,principalRetry===1?4500:6500);
       }
       draw(data);publishHoldings();
@@ -188,12 +197,12 @@ export function mountPositionDesk(root,onSummary=()=>{}){
       for(const v of views.values())v.paint();
       if(retryCount<2){clearTimeout(nextRetry);nextRetry=setTimeout(load,2200+1800*retryCount++);}
 
-    }finally{if(task===controller)task=null;}
+    }finally{if(task===controller){task=null;stream.afterLoad();}}
   }
   setInterval(load,18000);
   setInterval(()=>{if(data&&(Date.now()-last>24000||Date.now()>=data.end*1000)){onSummary('unavailable');for(const v of views.values())v.paint();}},1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
-  return {editRecovery(side,percent){if(data)views.get(data.condition+'|'+side)?.choose(percent);},mark(q,now){quote=q;quoteTime=now;for(const view of views.values())view.paintValue();publishHoldings();},select(s,p,end,href){
+  return {onFill:stream.onFill,editRecovery(side,percent){if(data)views.get(data.condition+'|'+side)?.choose(percent);},mark(q,now){quote=q;quoteTime=now;for(const view of views.values())view.paintValue();publishHoldings();},select(s,p,end,href){
     const k=s?[s,p,end].join(':'):'';
     if(link.getAttribute('href')!==href){if(href)link.href=href;else link.removeAttribute('href');}
     link.hidden=!href;

@@ -1,3 +1,5 @@
+import {recoverySeller} from './recovery-order.v1.mjs?orders=4';
+import {mountSession} from './position-session.v1.mjs?orders=3';
 import {rememberRoundSample} from './quote-display-memory.v1.mjs';
 import {createChartTransport} from './chart-transport.v2.mjs';
 import {btcCardSpread,cardSpreadLabel} from './btc-card-spread.v1.mjs';
@@ -5,16 +7,15 @@ import {chartSnapshot} from './chart-snapshot.v1.mjs';
 import {chartTime} from './chart-time.v1.mjs';
 import {validatedTwap} from './official-twap.v1.mjs';
 import {createRoundClock,snapshotMatches} from './round-time.v1.mjs';
-import {durations as periods,longPeriod,roundWindow} from './round-window.v1.mjs';
-import {mountWalletConnect} from './wallet-connect.v4.mjs';
+import {durations as periods,roundWindow} from './round-window.v1.mjs';
+import {mountWalletConnect} from './wallet-connect.v4.mjs?live=1';
 import {mountRiskHeader} from './risk-header.v10.mjs';
 import {quoteHealth} from './quote-health.v1.mjs';
 import {diagnoseQuote,quoteCoverageText} from './quote-diagnostic.v2.mjs';
-import {mountPositionDesk} from './workspace-position.v16.mjs';
-const symbols=['BTC','ETH','SOL','XRP','HYPE','BNB','DOGE'];
+import {mountPositionDesk} from './workspace-position.v16.mjs?live=2';
+import {symbolsFor} from './market-scope.v1.mjs';
 const names={BTC:'比特币',ETH:'以太坊',SOL:'Solana',XRP:'瑞波币',HYPE:'Hyperliquid',BNB:'BNB',DOGE:'狗狗币'};
 const $=s=>document.querySelector(s), panel=$('#board'), settings=$('#settings');
-const symbolsFor=p=>longPeriod(p)?['BTC']:symbols;
 const all=Object.keys(periods).flatMap(p=>symbolsFor(p).map(s=>s+':'+p));
 const added=['BTC:4h','BTC:1d'], rolloutKey='poly-odds-watch-btc-long-v1';
 const storage='poly-odds-watch-v1';
@@ -387,7 +388,7 @@ async function poll(){
     })();
   }
 }
-mountWalletConnect($('#walletDialog'),$('#walletShortcut'));
+const connectedWallet=mountWalletConnect($('#walletDialog'),$('#walletShortcut'));
 $('#manage').onclick=()=>{if(!settings.open)settings.showModal()};
 const connection=$('#connection'), detail=$('#connectionDetail');
 function statusOpen(open){detail.hidden=!open;connection.setAttribute('aria-expanded',String(open));}
@@ -476,24 +477,37 @@ function showCopyToast(text,ok){
   copyToast.dataset.kind=ok?'success':'error';copyToast.textContent=text;
   toastTimer=setTimeout(()=>{copyToast.textContent='';},2600);
 }
+const liveSession=mountSession($('#positionLive'),connectedWallet,showCopyToast,event=>positions.onFill(event));
+const sellRecovery=recoverySeller(connectedWallet,showCopyToast,liveSession);
 function positionQuick(state,holdings,until){
   quickUntil=Number.isFinite(until)?until:0;
   const list=state==='active'&&Date.now()<quickUntil?holdings.filter(p=>['up','down'].includes(p.side)&&Number.isFinite(p.size)&&p.size>0):[];
-  const k=JSON.stringify(list.map(p=>[p.side,p.recovery]));
+  const k=JSON.stringify(list.map(p=>[p.side,p.recovery,p.trade]));
   if(k===quickKey)return;
   quickKey=k;copyVersion++;quickCopy.hidden=!list.length;
   clearTimeout(toastTimer);copyToast.textContent='';
-  quickCopy.replaceChildren(...list.map(({side,recovery})=>{
+  quickCopy.replaceChildren(...list.map(({side,recovery,trade})=>{
     const group=make('div','positionCopyPair');group.dataset.side=side;
-    for(const {percent,cents,shares,error,needsGoal} of recovery){
+    for(const quote of recovery){
+      const {percent,cents,shares,error,needsGoal}=quote;
+      const sell=percent===75;
       const b=make('button','chartTool positionCopyButton');b.type='button';
       const price=cents==null?null:String(cents);
-      b.append(make('span','positionCopyLabel',(list.length>1?side.toUpperCase()+' ':'')+percent+'% 保本'),make('b','positionCopyQty',price!==null?price+'¢':needsGoal?'填本金':'—'));
+      b.append(make('span','positionCopyLabel',(list.length>1?side.toUpperCase()+' ':'')+(sell?'75% 挂卖':percent+'% 保本')),make('b','positionCopyQty',price!==null?(sell?shares+'份 × ':'')+price+'¢':needsGoal?'填本金':'—'));
       b.title=price!==null?'复制卖出限价（美分）；计划卖 '+shares+' 份，全成才预计回本。':needsGoal?'填写本场还需收回的本金。':error;
+      if(sell&&price!==null){
+        b.title=trade.symbol+' '+trade.period.toUpperCase()+' '+side.toUpperCase()+' · 75% 保本限价卖出 · '+(trade.manual?'手填':'待收回')+trade.goal+' U。签名即提交，可能立即成交，未成交部分持续挂单。';
+      }
       b.onclick=async()=>{
-        if(Date.now()>=quickUntil||k!==quickKey){showCopyToast('持仓已过期，请等同步后再复制',false);return;}
+        if(Date.now()>=quickUntil||k!==quickKey){showCopyToast('持仓已过期，请等同步后再操作',false);return;}
         if(needsGoal){setDrawer(true);positions.editRecovery(side,percent);return;}
         if(price===null){showCopyToast(error,false);return;}
+        if(sell){
+          b.disabled=true;
+          try{await sellRecovery(trade,quote,()=>k===quickKey&&Date.now()<quickUntil)}
+          finally{b.disabled=false}
+          return;
+        }
         const n=++copyVersion;
         try{
           await navigator.clipboard.writeText(price);
