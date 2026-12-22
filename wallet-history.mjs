@@ -123,7 +123,7 @@ function groupMarkets(activity,combos,positions,from,to,historyComplete,activity
   const sorted=[...g.events].sort((a,b)=>a.at-b.at);
   const seconds=new Map();
   for(const e of sorted){
-   if(e.at>=from)fills.push({at:e.at,kind:e.kind,side:e.side,outcome:e.outcome,qty:e.qty,price:e.price,value:e.value,tx:e.tx});
+   if(e.at>=from)fills.push({at:e.at,kind:e.kind,side:e.side,outcome:e.outcome,token:e.token,qty:e.qty,price:e.price,value:e.value,tx:e.tx});
    if(e.kind==='TRADE'){
     const k=e.at+':'+e.token, prev=seconds.get(k);
     if(prev&&prev!==e.side)calc=false;seconds.set(k,e.side);

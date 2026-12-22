@@ -139,10 +139,16 @@ try{
     await btn.waitFor();
     await page.waitForFunction(()=>document.querySelector('#walletConnectionStatus').textContent.includes('已连接 ·'));
     assert.match(await btn.textContent(),mode==='screen'?/10.56份 × 97¢/:/75% 挂卖15份 × 68¢/);
+    if(mode==='buy')await page.evaluate(()=>{
+      window.journalFailure=false;
+      document.addEventListener('odds-journal-error',()=>{window.journalFailure=true});
+      Object.defineProperty(window,'indexedDB',{value:{open(){throw Error('unavailable')}}});
+    });
     await btn.evaluate(b=>{b.click();b.click()});
     const toast=page.locator('#positionCopyToast');
     try{await toast.filter({hasText:message}).waitFor({timeout:2300})}catch(e){console.log(mode,await toast.textContent(),signatures);throw e}
     assert.deepEqual(issues,[]);
+    if(mode==='buy')await page.waitForFunction(()=>window.journalFailure);
     if(mode==='orders400')assert.deepEqual(signatures,['ClobAuth']);
     if(mode==='after400')assert.deepEqual(signatures,['ClobAuth','TypedDataSign']);
     const posted=['live','down','timeout','screen','buy','matched','delayed','unknown','reject'].includes(mode);
@@ -177,6 +183,13 @@ try{
   assert.deepEqual(signatures,['ClobAuth']);
   const ws=sockets.at(-1);
   await page.locator('#positionSummary').filter({hasText:'本场无仓'}).waitFor();
+  const preview=page.locator('#entryPreview'),budget=page.locator('#previewBudget');
+  await preview.waitFor();
+  await budget.fill('');
+  assert.equal(await budget.inputValue(),'');
+  await budget.fill('25.50');
+  await budget.press('Enter');
+  assert.equal(await budget.inputValue(),'25.5');
   const fill={event_type:'trade',market:condition,trader_side:'TAKER',outcome:'Up',price:'0.5',size:'20',side:'BUY',status:'MATCHED',id:'t1'};
   await page.evaluate(()=>Object.defineProperty(document,'hidden',{value:true,configurable:true}));
   const start=Date.now(),count=requests.length;
@@ -191,6 +204,7 @@ try{
   assert.ok(requests[count]-sent<1000);
   filled=true;
   await sell.waitFor({timeout:3500});
+  assert.ok(await preview.isHidden());
   console.log('PASS fill, delayed balance, first reload ms',requests[count]-sent,'button ms',Date.now()-start);
   await page.evaluate(()=>{delete document.hidden});
   const n=sockets.length;
@@ -219,6 +233,7 @@ try{
     await summary.filter({hasText:match}).waitFor();
   }
   await update('dust',[row('down',.009999),row('up',.000001)],'本场无仓');
+  assert.ok(await preview.isVisible());
   assert.equal(await page.locator('#positionDesk .holding').count(),0);
   assert.equal(await page.locator('#positionQuickCopy button').count(),0);
   assert.ok(await page.locator('#positionQuickCopy').isHidden());
@@ -241,7 +256,12 @@ try{
   // At 11:52 ET the quarter, hour, four-hour and daily rounds end together.
   const now=Date.parse('2026-12-20T16:52:00Z');
   await page.clock.setFixedTime(now);
-  await page.evaluate(()=>localStorage.clear());
+  const savedBudget=await page.evaluate(()=>localStorage.getItem('odds-preview-budget-v1'));
+  assert.equal(savedBudget,'25.5');
+  await page.evaluate(value=>{
+    localStorage.clear();
+    localStorage.setItem('odds-preview-budget-v1',value);
+  },savedBudget);
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>window.copied=v}});
   });
@@ -264,6 +284,9 @@ try{
     await page.reload();
     await page.waitForFunction(()=>document.querySelector('#walletConnectionStatus').textContent.includes('已连接 ·'));
     await sell.waitFor();
+    assert.ok(await preview.isHidden());
+    assert.equal(await budget.inputValue(),'25.5');
+    assert.ok(await page.locator('#recoveryCard').getByText('75% 挂卖',{exact:false}).first().isVisible());
     assert.ok((await sell.getAttribute('title')).startsWith(symbol+' '+period.toUpperCase()+' '));
     assert.match(await sell.textContent(),screenshot?/75% 挂卖14.7份 × 69¢/:index===0?/15份 × 55¢/:/15份 × 54¢/);
     if(symbol==='ETH'&&period==='1h'){
@@ -284,6 +307,19 @@ try{
     assert.deepEqual(signatures,['ClobAuth','TypedDataSign']);
     assert.equal(orders.length,before+1);
     const order=orders.at(-1).order;
+    await page.waitForFunction(async ({wallet,condition})=>{
+      const api=await import('/review-journal.v1.mjs');
+      const rows=await api.history(wallet);
+      return rows.some(o=>o.condition===condition&&o.status==='live'&&o.id==='fixture');
+    },{wallet,condition});
+    if(screenshot){
+      sockets.at(-1).send(JSON.stringify({event_type:'order',market:condition,asset_id:up,side:'SELL',size_matched:'14.7',id:'fixture',type:'UPDATE'}));
+      await page.waitForFunction(async ({wallet,condition})=>{
+        const api=await import('/review-journal.v1.mjs');
+        const o=(await api.history(wallet)).find(o=>o.condition===condition);
+        return o.matched===14.7&&o.cents===69&&o.goal===10.049&&!JSON.stringify(o).includes('dGVzdA==');
+      },{wallet,condition});
+    }
     assert.equal(order.tokenId,scenario==='down'?down:up);
     assert.equal(order.makerAmount,screenshot?'14700000':'15000000');
     assert.equal(order.takerAmount,screenshot?'10143000':index===0?'8250000':'8100000');

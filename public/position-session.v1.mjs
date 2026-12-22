@@ -1,4 +1,4 @@
-import {userStream} from './position-stream.v1.mjs';
+import {userStream} from './position-stream.v1.mjs?review=1';
 import {watchWallet} from './wallet-settings.v2.mjs';
 const host='https://clob.polymarket.com';
 const beaconSlot='0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50';
@@ -89,7 +89,9 @@ export function mountSession(button,getWallet,notify,refresh){
       assertCurrent();guard();
       active={connection:c,sdk,creds:{key:apiKey,secret,passphrase}};
       status('连接中');
-      stop=userStream(active.creds,{current,status,refresh,invalid});
+      stop=userStream(active.creds,{current,status,refresh,invalid,onOrder:e=>{
+        void import('./review-journal.v1.mjs').then(m=>m.observe(wallet,e)).catch(()=>{});
+      }});
       return active;
     })().finally(()=>{
       if(epoch!==generation)return;

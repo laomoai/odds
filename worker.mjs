@@ -1,3 +1,4 @@
+import {trendBars} from './trend-bars.mjs';
 import {btcTargetInRound} from './public/btc-card-spread.v1.mjs';
 import {latestTwap,validatedTwap} from './public/official-twap.v1.mjs';
 import {verifiedRound} from './public/round-time.v1.mjs';
@@ -326,6 +327,7 @@ export default {async fetch(req,env,ctx){
   if(['/api/wallet-review','/api/wallet-risk','/api/wallet-resolve'].includes(url.pathname)){try{return await recovery(req,url,url.pathname.slice(5));}catch(e){return json({error:'钱包历史暂不可用'},e.status===429?429:503);}}
   if(url.pathname==='/api/review'){try{return await recovery(req,url,'review')}catch(e){return json({error:e.code==='PAGE_LIMIT'?'历史超出本次可完整读取的范围，请缩短时间范围':e.status===429?'历史接口限流，请稍后重试':'历史暂不可用，请重试'},e.status===429?429:503)}}
   if(url.pathname==='/api/risk-history'){try{return await recovery(req,url,true)}catch(e){return json({error:'连亏记录暂不可用'},e.status===429?429:503)}}
+  if(req.method==='GET'&&url.pathname==='/api/trend-bars')return trendBars(url.searchParams,assets);
   if(url.pathname==='/api/recover'){try{return await recovery(req,url)}catch{return json({error:'持仓数据暂不可用，请重试'},503)}}
   if(req.method!=='GET'||!['/api/odds','/api/reference','/api/chart','/api/target','/api/orderbook'].includes(url.pathname))return json({error:'Not found'},404);
   const key=url.searchParams.get('period');
@@ -405,5 +407,25 @@ export default {async fetch(req,env,ctx){
     }
     if(sides.up||sides.down)book={symbol:requested,period:key,start:out.start,end:out.end,condition:m.id,fee:m.fee,sides};
   }
-  return json({...summary,...(requested?{book}:{}),...(reference?{btcReference:reference}:{}),serverAt:now});
+  // Preview shares the existing batch. Never confuse the selected market with
+  // another card whose bid-depth popover may be open.
+  const symbol=url.searchParams.get('preview');
+  let preview=null;
+  if(symbol){
+    const quote=summary.rows.find(x=>x.symbol===symbol);
+    const market=markets.find(x=>x.slug===quote?.eventSlug&&x.id===quote?.condition);
+    if(market){
+      const sides={};
+      for(const side of ['up','down']){
+        const entry=books.get(market[side]);
+        if(!matches(entry,market,side)||entry.checkedAt!==quote[side]?.checkedAt||
+          entry.checkedAt<out.start*1000||now-entry.checkedAt>=12500)continue;
+        const {book,checkedAt}=entry;
+        sides[side]={checkedAt,asks:bookLevels(book.asks,'asks'),
+          minOrder:Number(book.min_order_size),tick:Number(book.tick_size)};
+      }
+      preview={symbol,period:key,condition:market.id,start:out.start,end:out.end,fee:market.fee,sides};
+    }
+  }
+  return json({...summary,...(symbol?{preview}:{}),...(requested?{book}:{}),...(reference?{btcReference:reference}:{}),serverAt:now});
 }};

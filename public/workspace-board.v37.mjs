@@ -1,5 +1,8 @@
-import {recoverySeller} from './recovery-order.v1.mjs?orders=4';
-import {mountSession} from './position-session.v1.mjs?orders=3';
+import {attachRoundBands} from './round-bands.v1.mjs?toggle=1';
+import {mountPreview} from './recovery-preview.v1.mjs';
+import {mountRoundClock} from './round-clock.v1.mjs';
+import {recoverySeller} from './recovery-order.v1.mjs?orders=5';
+import {mountSession} from './position-session.v1.mjs?orders=4';
 import {rememberRoundSample} from './quote-display-memory.v1.mjs';
 import {createChartTransport} from './chart-transport.v2.mjs';
 import {btcCardSpread,cardSpreadLabel} from './btc-card-spread.v1.mjs';
@@ -28,6 +31,7 @@ try {const old=JSON.parse(localStorage.getItem(storage));if(Array.isArray(old))c
 function saveOrder(){try{localStorage.setItem(storage,JSON.stringify(chosen));}catch{}}
 const results={},errors={},pollIssues={},busy=new Set();
 const roundClock=createRoundClock();
+const preview=mountPreview($('#recoveryCard'),roundClock);
 const getChart=createChartTransport({utc:()=>roundClock.now()});
 let shown=[],cards=new Map(),btcBoardReference=null,btcWatchPeriods=[];
 const displaySpreads=new Map(), displaySides=new Map();
@@ -325,6 +329,7 @@ function render(){
     const [s,p]=marketKey.split(':'),end=endsAt(p,now),data=results[p];
     const m=!errors[p]&&data?.end===end&&Number.isFinite(data.sourceAt)&&now-data.sourceAt>=-2500&&now-data.sourceAt<12500?data.bySymbol.get(s):null;
     if(openBook===marketKey&&openSide)depthDetails(marketKey,openSide,m,data?.book,end,now);
+    preview.update(s,p,m?.condition,data?.preview);
     positions.select(s,p,end,currentEventHref(s,p,now));
     positions.mark(m?.condition?{condition:m.condition,up:{price:m.up?.bestBid,at:m.up?.checkedAt},down:{price:m.down?.bestBid,at:m.down?.checkedAt}}:null,now);
   }
@@ -366,11 +371,12 @@ async function poll(){
   for(const p of periodNeeded()){
     if(busy.has(p))continue;
     busy.add(p);
+    const previewSymbol=marketKey?.split(':')[1]===p?marketKey.split(':')[0]:null;
     const getBook=openBook?.split(':')[1]===p?openBook.split(':')[0]:null;
     const getRef=btcWatchPeriods[0]===p?btcWatchPeriods.join(','):'';
     (async()=>{
       try{
-        const r=await fetch('/api/odds?period='+p+(getBook?'&book='+getBook:'')+(getRef?'&btcRef='+encodeURIComponent(getRef):''),{cache:'no-store',signal:AbortSignal.timeout(11000)});
+        const r=await fetch('/api/odds?period='+p+(previewSymbol?'&preview='+previewSymbol:'')+(getBook?'&book='+getBook:'')+(getRef?'&btcRef='+encodeURIComponent(getRef):''),{cache:'no-store',signal:AbortSignal.timeout(11000)});
         if(!r.ok)throw Object.assign(Error('HTTP'),{quoteIssue:r.status===429?'rate':'http'});
         const data=await r.json().catch(()=>{throw Object.assign(Error('invalid JSON'),{quoteIssue:'invalid'});});
         if(!Number.isSafeInteger(data?.serverAt)||data.serverAt<=0||!Array.isArray(data.rows))throw Object.assign(Error('invalid data'),{quoteIssue:'invalid'});
@@ -420,8 +426,8 @@ const chartPrefs='poly-odds-dual-v1';
 let pref={};
 try{pref=JSON.parse(localStorage.getItem(chartPrefs))||{};}catch{}
 let chartSymbol=null, viewSymbol=pref.symbol, emaOn=pref.ema!==false;
-const emaButton=$('#chartEma'),targetButton=$('#chartTarget');
-let targetOn=pref.target!==false;
+const emaButton=$('#chartEma'),targetButton=$('#chartTarget'),bandsButton=$('#chartBands');
+let targetOn=pref.target!==false,bandsOn=pref.bands!==false;
 const charts=[], stocks=new Map(), served=new Map(), chartBusy=new Set(), chartRetryTimers=new Map();
 const axisClock=chartTime('et');
 function crosshairTime(t){return typeof t==='number'?axisClock.stamp(t*1000)+' '+axisClock.label:String(t);}
@@ -430,28 +436,8 @@ function tickLabel(t,type){
   const k=tvLibrary.TickMarkType, ms=t*1000;
   return type===k.Year?axisClock.year(ms):type===k.Month||type===k.DayOfMonth?axisClock.day(ms):axisClock.hour(ms);
 }
-let ribbonState='';
-const ribbon=$('#roundRibbon'), segmentNodes=[...ribbon.querySelectorAll('.ribbonSegment')], stages=[...ribbon.querySelectorAll('.ribbonStages span')];
-function paintRoundTime(){
-  const text=$('#chartRoundTime');
-  if(!marketKey){text.hidden=true;ribbon.hidden=true;return;}
-  ribbon.hidden=false;
-  const [symbol,p]=marketKey.split(':'),now=roundClock.now(),{start,end}=roundWindow(p,now);
-  const ordered=axisClock.range(start,end);
-  text.hidden=false;
-  if(text.textContent!=='本场 '+ordered)text.textContent='本场 '+ordered;
-  text.title='Polymarket 场次时间：'+ordered;
-  const left=Math.max(0,Math.ceil(end-now/1000)), passed=Math.min(100,Math.max(0,(1-left/(end-start))*100));
-  const phase=Math.min(2,Math.max(0,Math.floor(passed*3/100+1e-9)));
-  const key=[marketKey,start,end,left].join(':');if(ribbonState===key)return;ribbonState=key;
-  const values={ribbonSymbol:symbol,ribbonPeriod:cn(p),ribbonWindow:ordered,ribbonRemaining:'剩余 '+(left>=3600?pad(Math.floor(left/3600))+':':'')+pad(Math.floor(left/60)%60)+':'+pad(left%60)};
-  for(const [id,value] of Object.entries(values))$('#'+id).textContent=value;
-  ribbon.dataset.phase=String(phase);
-  ribbon.querySelector('[role=progressbar]').setAttribute('aria-valuenow',String(Math.round(passed)));
-  const labels=p==='15m'?['盘前看结构','0–5′ 看方向','5–10′ 等确认','10–15′ 检查退出']:['开场','前段','中段','尾段'];
-  stages.forEach((node,i)=>{node.textContent=labels[i];node.dataset.current=String(i===phase+1);});
-  segmentNodes.forEach((node,i)=>{const pc=Math.min(100,Math.max(0,passed*3-i*100));node.firstElementChild.style.width=pc+'%';node.style.setProperty('--phase-position',Math.min(99,Math.max(1,pc))+'%');node.dataset.current=String(i===phase);});
-}
+const updateClock=mountRoundClock($('#roundRibbon'),axisClock);
+function paintRoundTime(){updateClock(marketKey,roundClock.now())}
 const drawer=$('#positionDrawer'), positionToggle=$('#positionToggle'), positionClose=$('#positionClose'), summary=$('#positionSummary');
 function setDrawer(open){
   drawer.hidden=!open;
@@ -493,8 +479,10 @@ function positionQuick(state,holdings,until){
       const sell=percent===75;
       const b=make('button','chartTool positionCopyButton');b.type='button';
       const price=cents==null?null:String(cents);
-      b.append(make('span','positionCopyLabel',(list.length>1?side.toUpperCase()+' ':'')+(sell?'75% 挂卖':percent+'% 保本')),make('b','positionCopyQty',price!==null?(sell?shares+'份 × ':'')+price+'¢':needsGoal?'填本金':'—'));
+      b.append(make('span','positionCopyLabel',(list.length>1?side.toUpperCase()+' ':'')+(sell?'75% 挂卖':percent+'% 复制')),make('b','positionCopyQty',price!==null?(sell?shares+'份 × ':'')+price+'¢':needsGoal?'填本金':'—'));
       b.title=price!==null?'复制卖出限价（美分）；计划卖 '+shares+' 份，全成才预计回本。':needsGoal?'填写本场还需收回的本金。':error;
+      b.dataset.action=sell?'sell':'copy';
+      b.dataset.ready=String(price!==null);
       if(sell&&price!==null){
         b.title=trade.symbol+' '+trade.period.toUpperCase()+' '+side.toUpperCase()+' · 75% 保本限价卖出 · '+(trade.manual?'手填':'待收回')+trade.goal+' U。签名即提交，可能立即成交，未成交部分持续挂单。';
       }
@@ -523,22 +511,24 @@ function positionQuick(state,holdings,until){
 }
 const riskHeader=mountRiskHeader(getChart);
 const positions=mountPositionDesk($('#positionDesk'),(state,holdings=[],until)=>{
+  preview.state(state);
   positionQuick(state,holdings,until);
-  const parts=state==='active'?holdings.map(p=>[p.side,(p.size<.01?'<0.01':sharesLabel.format(p.size))+' 份',p.valuation]):[];
+  const parts=state==='active'?holdings.map(p=>[p.side,(p.size<.01?'<0.01':sharesLabel.format(p.size))+' 份',p.valuation,p.trade.goal>0?'待回 '+Number(p.trade.goal.toFixed(4))+' U':p.principal?.amount===0?'已回本':'本金待核实']):[];
   const k=JSON.stringify([state,parts]);if(k===summaryKey)return;summaryKey=k;
   positionToggle.dataset.position=state;
+  $('#recoveryTitle').textContent=parts.length?'保本挂单':'回本试算';
   if(parts.length){
     summary.setAttribute('aria-live','off');
-    summary.replaceChildren(...parts.map(([side,qty,valuation])=>{
+    summary.replaceChildren(...parts.map(([side,qty,valuation,goal])=>{
       const pill=make('span','positionSummarySide',side.toUpperCase()+' '+qty);
       pill.dataset.side=side;
-      pill.append(make('span','positionSummaryValue',' · '+valuation));
+      pill.append(make('span','positionSummaryValue','估值 '+valuation),make('span','positionGoal',goal));
       return pill;
     }));
     positionToggle.title='持仓与回本 · 金额为按买一估值，未扣手续费';
   }else{
     summary.setAttribute('aria-live','polite');
-    summary.textContent={idle:'持仓',loading:'持仓同步中',empty:'本场无仓',unavailable:'持仓暂不可用'}[state]??'持仓';
+    summary.textContent={idle:'回本试算',loading:'持仓同步中',empty:'本场无仓',unavailable:'持仓暂不可用'}[state]??'持仓';
     positionToggle.title='展开持仓与回本计算';
   }
 });
@@ -595,7 +585,7 @@ function paintComparison(){
     (official?' · '+(delayed?'上次 Chainlink 60 秒均价 ':'Chainlink 60 秒均价 ')+display(official.tick.price)+' · '+quoteTimeText(official.at):'');
   if(targetStrip.title!==title)targetStrip.title=title;
 }
-function storeChart(){try{localStorage.setItem(chartPrefs,JSON.stringify({symbol:viewSymbol,upper:charts[0].period,lower:charts[1].period,upperZoom:charts[0].zoom,lowerZoom:charts[1].zoom,ema:emaOn,target:targetOn}));}catch{}}
+function storeChart(){try{localStorage.setItem(chartPrefs,JSON.stringify({symbol:viewSymbol,upper:charts[0].period,lower:charts[1].period,upperZoom:charts[0].zoom,lowerZoom:charts[1].zoom,ema:emaOn,target:targetOn,bands:bandsOn}));}catch{}}
 function chooseMarket(key,user=false){
   const changed=key!==marketKey;
   marketKey=key;
@@ -672,8 +662,8 @@ function ema20(bars,interval){
 }
 function chartPalette(){
   return theme==='light'
-    ?{paper:'#ffffff',text:'#586984',grid:'#e9eef6',border:'#dce4f0',up:'#18a87e',down:'#ec627b',live:'#087c59'}
-    :{paper:'#141e2f',text:'#a0b0cc',grid:'#202e43',border:'#2b3b56',up:'#31ba92',down:'#ed718b',live:'#35c49b'};
+    ?{paper:'#ffffff',text:'#586984',border:'#dce4f0',up:'#18a87e',down:'#ec627b',live:'#087c59'}
+    :{paper:'#141e2f',text:'#a0b0cc',border:'#2b3b56',up:'#31ba92',down:'#ed718b',live:'#35c49b'};
 }
 function initTv(ch,w,h){
   const {createChart,CandlestickSeries,LineSeries,LineStyle,CrosshairMode}=tvLibrary;
@@ -689,6 +679,7 @@ function initTv(ch,w,h){
     handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
   });
   ch.k=ch.tv.addSeries(CandlestickSeries,{priceLineVisible:false,lastValueVisible:false,priceLineStyle:LineStyle.Dotted});
+  ch.setBands=attachRoundBands(ch.k);
   ch.k.applyOptions({autoscaleInfoProvider:base=>{
     const info=base(), target=targetOn?savedTarget():null, range=ch.tv.timeScale().getVisibleLogicalRange();
     // Keep the level in view while following the latest candle, not while browsing history.
@@ -720,9 +711,9 @@ function zoomChart(ch,closer){
   ch.zoom=next;storeChart();
 }
 function setChartPalette(ch,w){
-  const {paper,text,grid,border,up,down,live,filled=false}=chartPalette();
+  const {paper,text,border,up,down,live}=chartPalette();
   ch.tv.applyOptions({layout:{background:{type:tvLibrary.ColorType.Solid,color:paper},textColor:text},
-    grid:{vertLines:{color:grid,visible:!filled},horzLines:{color:grid}},rightPriceScale:{borderColor:border,minimumWidth:w<450?62:79},
+    grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{borderColor:border,minimumWidth:w<450?62:79},
     timeScale:{borderColor:border},crosshair:{vertLine:{color:text},horzLine:{color:text}}});
   ch.k.applyOptions({upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down,priceLineColor:live});
 }
@@ -807,6 +798,7 @@ function paintChart(ch){
   const paletteKey=theme+':'+(w<450);
   if(ch.paletteKey!==paletteKey){ch.paletteKey=paletteKey;setChartPalette(ch,w);}
   if(key!==ch.loadedKey||signature!==ch.signature){ch.signature=signature;putChartBars(ch,bars,d,key,w);}
+  ch.setBands(marketKey.split(':')[1],ch.rows[0].time,d,theme==='dark',bandsOn);
   const live=Boolean(synced&&!stale&&failures===0);
   if(ch.live!==live){ch.live=live;ch.k.applyOptions({priceLineVisible:live,lastValueVisible:live});}
   if(ch.emaVisible!==emaOn){ch.emaVisible=emaOn;ch.average.applyOptions({visible:emaOn});}
@@ -880,6 +872,11 @@ targetButton.setAttribute('aria-pressed',String(targetOn));
 targetButton.onclick=()=>{
   targetOn=!targetOn;targetButton.setAttribute('aria-pressed',String(targetOn));
   storeChart();paintCharts();if(targetOn)pollTarget();
+};
+bandsButton.setAttribute('aria-pressed',String(bandsOn));
+bandsButton.onclick=()=>{
+  bandsOn=!bandsOn;bandsButton.setAttribute('aria-pressed',String(bandsOn));
+  storeChart();paintCharts();
 };
 emaButton.setAttribute('aria-pressed',String(emaOn));
 emaButton.onclick=()=>{

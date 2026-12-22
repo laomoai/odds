@@ -1,7 +1,7 @@
 import {symbolsFor} from './market-scope.v1.mjs';
 import {limitQuote} from './workspace-math.v2.mjs';
 
-import {host,exchange,Halt,check,read,verifyWallet} from './position-session.v1.mjs?orders=3';
+import {host,exchange,Halt,check,read,verifyWallet} from './position-session.v1.mjs?orders=4';
 async function fresh(t){
   const {wallet,symbol,period}=t;
   const x=await read('/api/recover',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -61,6 +61,7 @@ async function send(t,quote,connection,guard,notify,key,session){
   // Keep the latch on ambiguous network results. Never retry an order.
   localStorage.setItem(key,String(t.end));
   const unknown='提交结果未知，请在官网核对订单及成交，勿重复提交。';
+  const submittedAt=Date.now();
   let response,result;
   try{
     response=await fetch(host+'/order',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
@@ -76,6 +77,10 @@ async function send(t,quote,connection,guard,notify,key,session){
     result.errorMsg===''&&['live','matched','delayed'].includes(result.status),unknown);
   notify(({live:'已挂卖',matched:'已匹配，请核对成交',delayed:'已受理，等待撮合'})[result.status]||
     '已受理，请到官网核对',true);
+  // Best-effort read-side journal only, after the existing success path.
+  const {orderID,status}=result;
+  void import('./review-journal.v1.mjs').then(m=>m.accepted(t,quote,orderID,status,submittedAt))
+    .catch(()=>document.dispatchEvent(new Event('odds-journal-error')));
 }
 
 export function recoverySeller(getWallet,notify,session){

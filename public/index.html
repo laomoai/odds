@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-probability-dial.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64"><link rel="icon" href="/odds-probability-dial.svg" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/chart-time.v1.css?etspread=1"><link rel="stylesheet" href="/watch-fit.v1.css?stretch=1"><link rel="stylesheet" href="/depth-card.v2.css"><link rel="stylesheet" href="/risk-header.v2.css"><link rel="stylesheet" href="/wallet-settings.v2.css"><link rel="stylesheet" href="/card-countdown.v1.css"><script type="module" src="/workspace-board.v37.mjs?orders=4"></script><link rel="stylesheet" href="/review.v2.css"><link rel="stylesheet" href="/review-wallet.v1.css"><script type="module" src="/review.v7.mjs"></script><link rel="stylesheet" href="/odds-ui.v2.css"><link rel="stylesheet" href="/odds-site.v4.css"><link rel="stylesheet" href="/quote-status.v2.css"><link rel="stylesheet" href="/position-copy.v1.css?live=1"><link rel="stylesheet" href="/risk-card.v2.css"><link rel="stylesheet" href="/card-spread.v1.css"><link rel="stylesheet" href="/quote-display-v1.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Odds · 涨跌看盘</title><meta name="description" content="实时赔率、双周期 K 线与持仓回本计算"><meta property="og:title" content="Odds · 涨跌看盘"><meta property="og:description" content="实时赔率、双周期 K 线与持仓回本计算"><link rel="icon" href="/odds-probability-dial.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64"><link rel="icon" href="/odds-probability-dial.svg" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="/style.106e4e088.css"><link rel="stylesheet" href="/workspace.v10.css"><link rel="stylesheet" href="/chart-time.v1.css?etspread=1"><link rel="stylesheet" href="/watch-fit.v1.css?stretch=1"><link rel="stylesheet" href="/depth-card.v2.css"><link rel="stylesheet" href="/risk-header.v2.css"><link rel="stylesheet" href="/wallet-settings.v2.css"><link rel="stylesheet" href="/card-countdown.v1.css"><script type="module" src="/workspace-board.v37.mjs?cards=2&bands=2"></script><link rel="stylesheet" href="/review.v2.css"><link rel="stylesheet" href="/review-wallet.v1.css"><script type="module" src="/review.v8.mjs?trend=2"></script><link rel="stylesheet" href="/odds-ui.v2.css"><link rel="stylesheet" href="/odds-site.v4.css"><link rel="stylesheet" href="/quote-status.v2.css"><link rel="stylesheet" href="/position-copy.v1.css?live=1"><link rel="stylesheet" href="/risk-card.v2.css"><link rel="stylesheet" href="/card-spread.v1.css"><link rel="stylesheet" href="/quote-display-v1.css"><link rel="stylesheet" href="/market-header.v1.css"><link rel="stylesheet" href="/journal.v1.css?trend=1"></head>
 <body><main>
 <header class="siteHeader">
   <div class="brandBlock">
@@ -37,10 +37,30 @@
     </button>
   </div>
 <section id="roundRibbon" class="roundRibbon" aria-label="本场进度">
-  <div class="ribbonHead"><span><b id="ribbonSymbol">—</b> <small id="ribbonPeriod">—</small> <span id="ribbonWindow">等待选择场次</span></span><span id="ribbonRemaining">剩余 —</span></div>
-  <div class="ribbonTrack" role="progressbar" aria-label="本场已进行" aria-valuemin="0" aria-valuemax="100"><span class="ribbonSegment"><i></i></span><span class="ribbonSegment"><i></i></span><span class="ribbonSegment"><i></i></span></div>
-  <div class="ribbonStages"><span></span><span></span><span></span><span></span></div>
-</section><div id="roundComparison" class="deskMetric" hidden aria-label="本场官方目标价与差价"><span id="roundMetricLabel" class="metricLabel">官方目标价</span><strong id="roundDelta">—</strong><small id="roundRefStatus"></small></div></section>
+  <div class="roundDial" role="progressbar" aria-label="本场剩余" aria-valuemin="0" aria-valuemax="100">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" stroke="var(--line)"/><circle cx="40" cy="40" r="36" pathLength="100" transform="rotate(-90 40 40)" stroke="currentColor" stroke-linecap="round"/></svg>
+    <small>剩余</small><b id="ribbonRemaining">—</b>
+  </div>
+  <div class="roundInfo"><div><b id="ribbonSymbol">—</b><small id="ribbonPeriod">—</small><span id="roundStage"></span></div><b id="ribbonWindow"></b><small id="ribbonDate"></small></div>
+</section>
+<section id="recoveryCard" data-state="idle" aria-label="回本试算与持仓">
+  <div class="recoveryTop">
+    <b id="recoveryTitle">回本试算</b>
+    <label id="budgetLabel" title="按卖一及后续卖盘深度试算，含预计买卖费用。只影响试算，不改变真实持仓本金。"><input id="previewBudget" inputmode="decimal" type="text" maxlength="8" aria-label="试算本金（U）" value="10"> U</label>
+    <button type="button" id="positionLive" aria-pressed="false">实时持仓</button>
+    <button type="button" id="positionToggle" aria-expanded="false" aria-controls="positionDrawer" title="展开持仓与回本计算">持仓明细 ›</button>
+  </div>
+  <div id="positionSummary" aria-live="polite">回本试算</div>
+  <div id="entryPreview">
+    <div class="quoteRow quoteHead"><span>方向</span><span title="当前最低卖价">买入价</span><span>预计份数</span><span title="按预计份数的 75% 挂卖，考虑费用并向上取价格档；不保证成交。">75% 回本价</span></div>
+    <div class="quoteRow" data-preview="up"><b>↑ UP</b><b>—</b><span>—</span><b>—</b></div>
+    <div class="quoteRow" data-preview="down"><b>↓ DOWN</b><b>—</b><span>—</span><b>—</b></div>
+  </div>
+  <div id="positionQuickCopy" hidden aria-label="回本限价复制与签名挂卖"></div>
+  <span id="positionFill" role="status" hidden></span>
+  <div id="positionCopyToast" role="status" aria-atomic="true"></div>
+</section>
+<div id="roundComparison" class="deskMetric" hidden aria-label="本场官方目标价与差价"><span id="roundMetricLabel" class="metricLabel">官方目标价</span><strong id="roundDelta">—</strong><small id="roundRefStatus"></small></div></section>
 <div class="marketDesk" id="marketDesk"><section id="oddsView" aria-label="赔率卡片">
 <div class="deskTitle"><h2>自选赔率</h2><span id="visibleMarkets"></span></div>
 <div class="bar"><div id="filters" role="group" aria-label="筛选周期"><button type="button" data-period="all" aria-pressed="true">全部</button><button type="button" data-period="15m" aria-pressed="false">15 分钟</button><button type="button" data-period="1h" aria-pressed="false">1 小时</button><button type="button" data-period="4h" aria-pressed="false">4H</button><button type="button" data-period="1d" aria-pressed="false">D</button></div></div>
@@ -51,13 +71,7 @@
   <div class="chartToolbar"><div class="chartTitleBlock"><h2 id="marketTitle">双周期 K 线</h2><span id="chartRoundTime" hidden></span></div><div class="chartActions">
     <button class="chartTool" id="chartEma" type="button" aria-pressed="false" aria-label="EMA20" title="同时显示上下图的 EMA20"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12s2-5 5-5 5 10 8 10 5-5 5-5"/></svg></button>
     <button class="chartTool" id="chartTarget" type="button" aria-pressed="false" aria-label="目标价" title="在上下图显示本场 Polymarket 目标价"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4m3 0h4m3 0h4"/></svg></button>
-    <button class="chartTool" type="button" id="positionLive" aria-pressed="false">实时持仓</button>
-    <span id="positionFill" role="status" hidden></span>
-    <button class="chartTool" id="positionToggle" type="button" aria-expanded="false" aria-controls="positionDrawer" title="展开持仓与回本计算">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 6V4h8v2M3 12h18m-11 0v2h4v-2"/></svg>
-      <span id="positionSummary" aria-live="polite">持仓</span>
-    </button>
-    <div id="positionQuickCopy" hidden aria-label="回本限价复制与签名挂卖"></div><div id="positionCopyToast" role="status" aria-atomic="true"></div>
+    <button class="chartTool" id="chartBands" type="button" aria-pressed="true" aria-label="场次间隔底色" title="显示或隐藏上下图的场次间隔底色"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h3v16H4zM17 4h3v16h-3z" fill="currentColor" stroke="none"/><path d="M12 4v16" opacity=".45"/></svg></button>
   </div></div>
   <div id="chartEmpty" class="empty" hidden>自选里还没有品种。通过顶部「管理自选」添加后，即可查看双周期 K 线。</div>
   <div id="chartWorkspace" class="chartWorkspace">
@@ -71,16 +85,14 @@
   <div id="positionDesk"></div>
 </aside>
 <section id="reviewPage" class="reviewPane" hidden aria-label="交易复盘">
-  <div class="rvTop"><div><p class="kicker">ODDS / 交易记录</p><h2>交易复盘</h2><p class="rvIntro">从已成交的结果回看进场、退出和回撤。</p></div><div class="rvAccount"><span id="reviewWallet"></span><button id="reviewAddress" type="button">连接钱包</button></div></div>
-  <div class="rvControls">
-   <div class="rvTools" role="group" aria-label="复盘视图"><button data-view="summary" aria-pressed="true">盈亏概览</button><button data-view="timing" aria-pressed="false">进出场时机</button><button data-view="rules" aria-pressed="false">退出结果</button><button data-view="markets" aria-pressed="false">成交明细</button></div>
-   <div class="rvFilterRow">
-    <div class="rvChips rvDates" role="group" aria-label="日期范围"><button data-days="7" aria-pressed="false">近 7 天</button><button data-days="14" aria-pressed="true">近 14 天</button><button data-days="30" aria-pressed="false">近 30 天</button><button data-days="90" aria-pressed="false">近 90 天</button><button data-days="0" aria-pressed="false">全部</button></div>
-    <div id="reviewFilter" class="rvFilter" hidden><label><span class="sr-only">市场范围</span><select id="reviewScope" aria-label="市场范围"></select></label><label><span class="sr-only">搜索市场</span><input id="reviewQuery" type="search" placeholder="搜索品种或市场"></label></div>
-    <button id="reviewRefresh" hidden type="button">刷新记录</button>
-   </div>
+  <div class="jr">
+   <div class="title"><div class="row"><h1>交易复盘</h1><span id="reviewWallet"></span><button class="link" id="reviewAddress">连接钱包</button></div>
+   <div class="row filters"><select id="reviewScope" aria-label="市场范围"><option>全部市场</option></select><select id="reviewDays" aria-label="时间范围"><option value="7">近 7 天</option><option value="14" selected>近 14 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="0">全部时间</option></select><button class="blue" id="reviewRefresh">↻ 刷新</button></div></div>
+   <nav><button data-view="summary">交易概览</button><button data-view="trend">趋势复盘</button><button data-view="orders">75% 保本分析</button><button data-view="markets">交易记录</button></nav>
+   <div id="reviewStatus" role="status"></div>
+   <div id="reviewBody"></div><dialog id="jrDialog"></dialog><div id="jrTip" hidden></div>
   </div>
-  <p id="reviewStatus" class="rvStatus" role="status"></p><div id="reviewBody"></div>
+  <div id="reviewExtra"></div>
 </section>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">

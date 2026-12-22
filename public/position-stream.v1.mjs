@@ -1,7 +1,7 @@
 // The authenticated feed is a notification source, never authority to sell.
 const endpoint='wss://ws-subscriptions-clob.polymarket.com/ws/user';
 
-export function userStream(creds,{current,status,refresh,invalid}){
+export function userStream(creds,{current,status,refresh,invalid,onOrder}){
   let socket,retry,pulse,stopped=false,attempt=0;
   const seen=new Set();
   function close(){
@@ -48,6 +48,7 @@ export function userStream(creds,{current,status,refresh,invalid}){
       if(!ready){attempt=0;ready=true;status('实时中')}
       for(const e of items){
         if(!e?.market)continue;
+        if(e.event_type==='order'&&e.side==='SELL'&&onOrder)queueMicrotask(()=>onOrder(e));
         if(e.event_type==='order'&&Number(e.size_matched)>0 ||
            e.event_type==='trade'&&['MATCHED','MINED','CONFIRMED','FAILED','RETRYING'].includes(e.status)){
           const key=JSON.stringify([e.market,e.event_type,e.id,e.status,e.size_matched]);
